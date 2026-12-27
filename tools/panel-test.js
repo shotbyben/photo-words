@@ -1,7 +1,7 @@
 // node tools/panel-test.js <out folder> [photo.jpg]   opens the built panel in Chrome with a stand-in for Photoshop
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright-core'); const fs = require('fs'), path = require('path');
 (async () => {
-  const [, , out, photo] = process.argv, b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--allow-file-access-from-files'] }), p = await b.newPage({ viewport: { width: 340, height: 800 }, deviceScaleFactor: 2 }); let bad = 0;
+  const [, , out = path.join(__dirname, '../dist/panel-test'), photo] = process.argv, b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--allow-file-access-from-files'] }), p = await b.newPage({ viewport: { width: 340, height: 800 }, deviceScaleFactor: 2 }); let bad = 0;
   p.on('pageerror', e => { bad++; console.log('ERROR', e.message); }); p.on('console', m => m.type() === 'error' && (bad++, console.log('console', m.text())));
   await p.addInitScript(() => { window.sent = []; window.PW_TEST = m => window.sent.push(m); }); await p.goto('file://' + path.resolve(__dirname, '../dist/plugin/panel/index.html')); await p.waitForFunction(() => window.sent.some(m => m.type === 'ready'));
   const jpeg = photo ? fs.readFileSync(photo).toString('base64') : await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 1350; const q = c.getContext('2d'), g = q.createLinearGradient(0, 0, 0, 1350); g.addColorStop(0, '#6f93ad'); g.addColorStop(.55, '#d9b48a'); g.addColorStop(1, '#3a2a20'); q.fillStyle = g; q.fillRect(0, 0, 900, 1350); return c.toDataURL('image/jpeg').split(',')[1]; });
