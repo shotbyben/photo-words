@@ -1,0 +1,178 @@
+{
+ "type": "place",
+ "name": "Wide yellow",
+ "full": [
+  0,
+  0,
+  1000,
+  1500
+ ],
+ "frame": [
+  0,
+  0,
+  1000,
+  1500
+ ],
+ "elements": [
+  {
+   "kind": "text",
+   "id": "big",
+   "name": "Wide word",
+   "color": "#d9ff3f",
+   "lines": [
+    "PERU"
+   ],
+   "font": "archivo-expanded-black",
+   "size": 179.0068050193466,
+   "tracking": -0.05,
+   "leading": 1,
+   "stretch": 1,
+   "align": 0.5,
+   "box": {
+    "x": 189,
+    "y": 683.0428137582799,
+    "w": 602,
+    "h": 126.19979753863934
+   },
+   "rotation": 0,
+   "ascent": 0.69,
+   "ink": {
+    "x": 189,
+    "y": 683.0428137582799,
+    "w": 601.9999999999999,
+    "h": 126.19979753863934
+   },
+   "fonts": {
+    "font": "PW-ArchivoExpandedBlack",
+    "hebrew": "PW-RubikBlack"
+   }
+  },
+  {
+   "kind": "text",
+   "id": "two",
+   "name": "Word on the corner",
+   "color": "#d9ff3f",
+   "outline": 0.03,
+   "outlineColor": "#d9ff3f",
+   "outlineOnly": true,
+   "lines": [
+    "roads"
+   ],
+   "font": "bodoni-moda-black-italic",
+   "size": 171.59561045678578,
+   "tracking": 0,
+   "leading": 1,
+   "stretch": 1,
+   "align": 1,
+   "box": {
+    "x": 474,
+    "y": 601.4397570463673,
+    "w": 469.99999999999994,
+    "h": 130.4126639471572
+   },
+   "rotation": -7,
+   "ascent": 0.75,
+   "ink": {
+    "x": 474,
+    "y": 601.4397570463673,
+    "w": 469.99999999999994,
+    "h": 130.41266394715717
+   },
+   "fonts": {
+    "font": "PW-BodoniModaBlackItalic",
+    "hebrew": "PW-FrankRuhlBold"
+   }
+  },
+  {
+   "kind": "text",
+   "id": "a",
+   "name": "Top left",
+   "color": "#d9ff3f",
+   "lines": [
+    "Day 41",
+    "3,860 m"
+   ],
+   "font": "geist-mono-medium",
+   "size": 22.8,
+   "tracking": 0,
+   "leading": 1.25,
+   "stretch": 1,
+   "align": 0,
+   "box": {
+    "x": 61.99999999999999,
+    "y": 61.99999999999999,
+    "w": 93.93601391601563,
+    "h": 48.45
+   },
+   "rotation": 0,
+   "ascent": 0.71,
+   "ink": {
+    "x": 61.99999999999999,
+    "y": 61.99999999999999,
+    "w": 93.93601391601563,
+    "h": 48.45
+   },
+   "fonts": {
+    "font": "PW-GeistMonoMedium",
+    "hebrew": "PW-HeeboMedium"
+   }
+  },
+  {
+   "kind": "text",
+   "id": "slashes",
+   "name": "Three slashes",
+   "color": "#d9ff3f",
+   "lines": [
+    "///"
+   ],
+   "font": "archivo-expanded-black",
+   "size": 34,
+   "tracking": 0,
+   "leading": 1,
+   "stretch": 1,
+   "skew": 0.1,
+   "align": 1,
+   "box": {
+    "x": 906.447993774414,
+    "y": 62.00000000000001,
+    "w": 31.552006225585938,
+    "h": 26.86
+   },
+   "rotation": 0,
+   "ascent": 0.74,
+   "ink": {
+    "x": 906.447993774414,
+    "y": 62.00000000000001,
+    "w": 31.552006225585938,
+    "h": 26.86
+   },
+   "fonts": {
+    "font": "PW-ArchivoExpandedBlack",
+    "hebrew": "PW-RubikBlack"
+   }
+  }
+ ],
+ "state": {
+  "id": "rally",
+  "shared": {
+   "big": "PERU"
+  },
+  "own": {},
+  "adjust": {
+   "rally": {
+    "big": {
+     "size": 0.7,
+     "dx": 0,
+     "dy": 206
+    }
+   }
+  },
+  "palette": {},
+  "colors": {},
+  "effects": false,
+  "shadows": false,
+  "readable": true,
+  "area": "",
+  "tab": "words"
+ }
+}

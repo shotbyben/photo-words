@@ -41,6 +41,12 @@ function letters(text, f, ls = 0) {
     x += (next && !heb ? (c.measureText(a + next).width - c.measureText(next).width) / EM : w) + ls;
   }); return { letters: out, width: x - ls };
 }
+/* Gaps between two fonts are measured from ink to ink, but Photoshop adds tracking to each letter's own side space.
+   This gives the tracking (in ems of the first part) that ends up at the wanted gap. */
+function trackAfter(p, q, gap, rtl, ls) {
+  const side = (o, right) => { const a = line(o.t, o.font); if (!right) return a.l; M.font = css(o.font); M.direction = a.rtl ? 'rtl' : 'ltr'; M.textAlign = 'left'; return M.measureText(o.t).width / EM - a.r; }, k = p.scale || 1;
+  return (gap - side(q, rtl) * (q.scale || 1)) / k - side(p, !rtl) - (/\s$/.test(p.t) ? ls : 0);
+}
 const parse = d => (d.match(/[MLCQZ][^MLCQZ]*/g) || []).map(s => [s[0], ...s.slice(1).split(' ').filter(Boolean).map(Number)]);
 const wordsOf = s => s.trim().split(/\s+/).filter(Boolean);
 /* splits a sentence into n lines of similar length */
@@ -181,7 +187,7 @@ class Page {
     const sy = l.stretch || 1; let size = l.fitWidth ? this.num(l.fitWidth) / x : this.num(l.size); if (l.maxWidth) size = Math.min(size, this.num(l.maxWidth) / x); if (l.maxHeight) size = Math.min(size, this.num(l.maxHeight) / (a + d) / sy);
     const w = x * size, h = (a + d) * size * sy, X = this.num(l.x) - w * l.anchorX, Y = l.anchorY === 'baseline' ? this.num(l.y) - a * size * sy : this.num(l.y) - h * ANCHOR[l.anchorY || 'top'], b = { x: X, y: Y, w, h, base: Y + a * size * sy, size }, p = this.place(l, b, l.rotation), z = size * p.s;
     this.add({ kind: 'text', ...this.base(l), ...this.style(l), lines: [s], font: parts[0].font, size: z, tracking: l.tracking || 0, leading: 1, stretch: sy, align: 0, ascent: a * sy, box: { x: p.x, y: p.y, w: p.w, h: p.h }, rotation: l.rotation || 0,
-      parts: logical.map(q => ({ text: q.t, font: q.font, scale: q.scale || 1, drop: q.drop || 0, tracking: q.tracking ?? l.tracking ?? 0, gap: q.gap ?? .03, outline: q.outline ?? l.outline })), rows: g.map(r => ({ a: r.a, x: r.x * z, y: (a + (r.p.drop || 0)) * z * sy, k: r.k, font: r.p.font, outline: r.p.outline ?? l.outline })) }); return b;
+      parts: logical.map((q, i) => ({ text: q.t, font: q.font, scale: q.scale || 1, drop: q.drop || 0, tracking: q.tracking ?? l.tracking ?? 0, gap: q.gap ?? .03, track: logical[i + 1] ? trackAfter(q, logical[i + 1], (heb ? logical[i + 1] : q).gap ?? .03, heb, q.tracking ?? l.tracking ?? 0) : 0, outline: q.outline ?? l.outline })), rows: g.map(r => ({ a: r.a, x: r.x * z, y: (a + (r.p.drop || 0)) * z * sy, k: r.k, font: r.p.font, outline: r.p.outline ?? l.outline })) }); return b;
   }
   /* words bent between two curves */
   warpLayer(l) {
