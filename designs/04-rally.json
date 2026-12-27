@@ -1,0 +1,115 @@
+{
+  "id": "rally",
+  "name": "Wide yellow",
+  "fields": [
+    {"id":"big","label":"Wide word","sample":"DUSTY"},
+    {"id":"two","label":"Word on the corner","sample":"roads"},
+    {"id":"a","label":"Top left","sample":"Day 41\n3,860 m"}
+  ],
+  "palettes": [
+    {"main":"#ffd21a","second":"#ffd21a"},
+    {"main":"#f6eedd","second":"#f6eedd"},
+    {"main":"#ff4a22","second":"#f6eedd"},
+    {"main":"#d9ff3f","second":"#d9ff3f"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "shade",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": 0,
+      "to": "H*0.3",
+      "strength": 0.4,
+      "color": "#08070a"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Wide word",
+      "field": "big",
+      "font": "archivo-expanded-black",
+      "fitWidth": 860,
+      "maxHeight": "H*0.2",
+      "lines": 1,
+      "x": 490,
+      "y": "H*0.3",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": -0.05,
+      "leading": 1,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main",
+      "shadow": 0.18,
+      "shadowBlur": 26
+    },
+    {
+      "id": "two",
+      "type": "text",
+      "name": "Word on the corner",
+      "field": "two",
+      "font": "bodoni-moda-black-italic",
+      "size": "big.h*1.35",
+      "maxWidth": 470,
+      "lines": 1,
+      "x": "big.x+big.w+24",
+      "y": "big.y+big.h*0.84",
+      "anchorX": 1,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "rotation": -7,
+      "case": "lower",
+      "color": "second",
+      "outline": 0.03,
+      "outlineOnly": true,
+      "shadow": 0.5,
+      "shadowBlur": 12
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Top left",
+      "field": "a",
+      "font": "geist-mono-medium",
+      "size": 22.8,
+      "x": 62,
+      "y": "top",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1.25,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "slashes",
+      "type": "text",
+      "name": "Three slashes",
+      "text": "///",
+      "font": "archivo-expanded-black",
+      "size": 34,
+      "x": 938,
+      "y": "top",
+      "anchorX": 1,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "skew": 0.1,
+      "color": "main"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.26
+    }
+  ]
+}

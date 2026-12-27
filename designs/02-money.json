@@ -1,0 +1,91 @@
+{
+  "id": "money",
+  "name": "Script and serif",
+  "fields": [
+    {"id":"two","label":"Handwriting","sample":"Late"},
+    {"id":"big","label":"Big word","sample":"Riser"},
+    {"id":"line","label":"Small lines","sample":"Do not\ndisturb\nbefore noon"}
+  ],
+  "palettes": [
+    {"main":"#f6eedd","second":"#f6eedd"},
+    {"main":"#f6eedd","second":"#ff5a36"},
+    {"main":"#17130f","second":"#c8321b"},
+    {"main":"#ffc93c","second":"#f6eedd"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "shade",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": 0,
+      "to": "H*0.55",
+      "strength": 0.4,
+      "color": "#08070a"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Big word",
+      "field": "big",
+      "font": "abril-fatface",
+      "fitWidth": 830,
+      "maxHeight": "H*0.27",
+      "lines": 1,
+      "x": 500,
+      "y": "if(H<1000,H*0.54,H*0.4)",
+      "anchorX": 0.5,
+      "anchorY": "baseline",
+      "tracking": -0.055,
+      "leading": 1,
+      "stretch": 1.16,
+      "color": "main"
+    },
+    {
+      "id": "two",
+      "type": "text",
+      "name": "Handwriting",
+      "field": "two",
+      "font": "luxurious-script",
+      "fitWidth": 600,
+      "maxHeight": "H*0.27",
+      "lines": 1,
+      "x": 985,
+      "y": "big.y+big.h*0.3",
+      "anchorX": 1,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "second",
+      "outline": 0.006
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Small lines",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 27,
+      "x": "big.x+6",
+      "y": "big.y-34",
+      "anchorX": 0,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1.12,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.12
+    }
+  ]
+}

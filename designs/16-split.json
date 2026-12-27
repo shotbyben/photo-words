@@ -1,0 +1,92 @@
+{
+  "id": "split",
+  "name": "Two giant words",
+  "fields": [
+    {"id":"big","label":"Top word","sample":"JOGA"},
+    {"id":"two","label":"Bottom word","sample":"BOLA"},
+    {"id":"line","label":"Running strip","sample":"sun on the net"}
+  ],
+  "palettes": [
+    {"main":"#f4f01c","paper":"#f4f01c","ink":"#1552b8"},
+    {"main":"#ff4a22","paper":"#ff4a22","ink":"#f6eedd"},
+    {"main":"#f6eedd","paper":"#123c5a","ink":"#f6eedd"},
+    {"main":"#ff9ec4","paper":"#ff9ec4","ink":"#7a1030"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "big",
+      "type": "warp",
+      "name": "Top word",
+      "field": "big",
+      "font": "sofia-sans-extra-condensed-black",
+      "rows": "one",
+      "x": 26,
+      "width": 760,
+      "top": "68",
+      "bottom": "68+H*0.33*(1-0.74*u^0.8)",
+      "tracking": 0.005,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "two",
+      "type": "warp",
+      "name": "Bottom word",
+      "field": "two",
+      "font": "sofia-sans-extra-condensed-black",
+      "rows": "one",
+      "x": 330,
+      "width": 644,
+      "top": "H-68-H*0.27*(0.3+0.7*u^1.4)",
+      "bottom": "H-68",
+      "tracking": 0.005,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "stripTop",
+      "type": "ticker",
+      "name": "Top strip",
+      "field": "line",
+      "group": "strip",
+      "font": "hanken-grotesk-extrabold",
+      "size": 26.22,
+      "y": 0,
+      "height": 46,
+      "gap": 0.7,
+      "separator": "/",
+      "tracking": 0.01,
+      "color": "ink",
+      "background": "paper",
+      "case": "upper"
+    },
+    {
+      "id": "stripBottom",
+      "type": "ticker",
+      "name": "Bottom strip",
+      "field": "line",
+      "group": "strip",
+      "font": "hanken-grotesk-extrabold",
+      "size": 26.22,
+      "y": "H-46",
+      "height": 46,
+      "gap": 0.7,
+      "separator": "/",
+      "tracking": 0.01,
+      "color": "ink",
+      "background": "paper",
+      "case": "upper"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.2
+    }
+  ]
+}

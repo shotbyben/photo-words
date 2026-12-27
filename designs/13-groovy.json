@@ -1,0 +1,42 @@
+{
+  "id": "groovy",
+  "name": "Seventies wobble",
+  "fields": [
+    {"id":"big","label":"Two or three words","sample":"pura\nvida\nalways"}
+  ],
+  "palettes": [
+    {"main":"#ffe03a"},
+    {"main":"#ff6a1f"},
+    {"main":"#ffb3c7"},
+    {"main":"#f6eedd"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "big",
+      "type": "warp",
+      "name": "Two or three words",
+      "field": "big",
+      "font": "spicy-rice",
+      "rows": "lines",
+      "vars": [["tot","min(H*0.56,210*n+60)"],["y0","H*0.43-tot/2"]],
+      "x": 100,
+      "width": 800,
+      "top": "if(r<0.5,y0-60*sin(pi*u)+40,if(r>n-0.5,y0+tot+62*sin(pi*u)-40,y0+tot*r/n+34*sin(2*pi*u+r*1.4)))+if(r>0.5,7,0)",
+      "bottom": "if((r+1)<0.5,y0-60*sin(pi*u)+40,if((r+1)>n-0.5,y0+tot+62*sin(pi*u)-40,y0+tot*(r+1)/n+34*sin(2*pi*u+(r+1)*1.4)))-if(r<n-1.5,7,0)",
+      "tracking": 0,
+      "case": "lower",
+      "color": "main"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.24
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Photo Words</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<p id="wait" role="status">Loading the designs</p>
+<main id="gallery" hidden>
+  <p id="info"></p>
+  <div id="grid"></div>
+</main>
+<section id="editor" hidden>
+  <header><button id="back"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>Designs</button><b id="name"></b><button id="reset">Start over</button></header>
+  <div id="stage"><div id="pic"><canvas id="cv"></canvas><i id="sel" hidden></i></div></div>
+  <div id="tabs" role="tablist"><button role="tab" data-tab="words">Words</button><button role="tab" data-tab="parts">Parts</button><button role="tab" data-tab="colors">Colors</button><button role="tab" data-tab="photo">Photo</button></div>
+  <div id="body">
+    <div id="t-words"></div>
+    <div id="t-parts" hidden></div>
+    <div id="t-colors" hidden></div>
+    <div id="t-photo" hidden></div>
+  </div>
+  <footer>
+    <p id="fonts" hidden></p>
+    <div class="row"><button id="place" class="main">Place on photo</button><button id="remove" hidden>Remove</button></div>
+    <div class="row" id="export"><span>Save full size</span><button data-f="tif">TIFF</button><button data-f="png">PNG</button><button data-f="jpg">JPEG</button></div>
+  </footer>
+</section>
+<p id="say" role="status" hidden></p>
+<script src="expr.js"></script><script src="engine.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>

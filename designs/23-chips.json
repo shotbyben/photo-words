@@ -1,0 +1,131 @@
+{
+  "id": "chips",
+  "name": "Colors of the photo",
+  "fields": [
+    {"id":"a","label":"Top left","sample":"slow"},
+    {"id":"b","label":"Top middle","sample":"salt"},
+    {"id":"c","label":"Top right","sample":"steady"},
+    {"id":"big","label":"Word","sample":"Balance"},
+    {"id":"line","label":"Small text","sample":"Forty metres of rope, one deep breath and a lot of blue to fall into. Look at the other side and start walking."}
+  ],
+  "palettes": [
+    {"main":"#ffffff"},
+    {"main":"#ffe03a"},
+    {"main":"#17130f"},
+    {"main":"#ff5a36"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "shade",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": 0,
+      "to": "H*0.6",
+      "strength": 0.3,
+      "color": "#08070a"
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Top left",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 23.94,
+      "lines": 1,
+      "x": 200,
+      "y": "top",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "b",
+      "type": "text",
+      "name": "Top middle",
+      "field": "b",
+      "font": "instrument-sans-semibold",
+      "size": 23.94,
+      "lines": 1,
+      "x": 500,
+      "y": "top",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "c",
+      "type": "text",
+      "name": "Top right",
+      "field": "c",
+      "font": "instrument-sans-semibold",
+      "size": 23.94,
+      "lines": 1,
+      "x": 800,
+      "y": "top",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Word",
+      "field": "big",
+      "font": "hanken-grotesk-extrabold",
+      "size": 128,
+      "maxWidth": 800,
+      "lines": 1,
+      "x": 500,
+      "y": "H*0.28",
+      "anchorX": 0.5,
+      "anchorY": "baseline",
+      "tracking": -0.045,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "line",
+      "type": "paragraph",
+      "name": "Small text",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 22.8,
+      "x": 270,
+      "y": "H*0.28+34",
+      "width": 460,
+      "anchorY": "top",
+      "leading": 1.32,
+      "tracking": 0,
+      "align": 0.5,
+      "color": "main"
+    },
+    {
+      "id": "swatches",
+      "type": "swatches",
+      "name": "Colors taken from the photo",
+      "count": 5,
+      "rect": [375,"line.y+line.h+46",250,44]
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.18
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "half",
+  "name": "Bold into light",
+  "fields": [
+    {"id":"big","label":"One word","sample":"ember"},
+    {"id":"line","label":"Four short lines","sample":"The sun went down in ten minutes\nand nobody on the beach said a word\nthen somebody started to clap\nand the whole beach clapped along"}
+  ],
+  "palettes": [
+    {"main":"#ffffff"},
+    {"main":"#ffd21a"},
+    {"main":"#ff3a22"},
+    {"main":"#17130f"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "shade",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": "H",
+      "to": "H*0.4",
+      "strength": 0.4,
+      "color": "#08070a"
+    },
+    {
+      "id": "big",
+      "type": "mixed",
+      "name": "One word",
+      "field": "big",
+      "fitWidth": 800,
+      "maxHeight": "H*0.24",
+      "x": 500,
+      "y": "H*0.62",
+      "anchorX": 0.5,
+      "anchorY": "baseline",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "case": "lower",
+      "color": "main",
+      "split": "at-space-or-share",
+      "at": 0.42,
+      "spaceGap": 0.2,
+      "parts": [{"font":"urbanist-extrabold-italic","gap":-0.005,"tracking":-0.05},{"font":"urbanist-extralight","tracking":-0.035,"outline":0.006}]
+    },
+    {
+      "id": "line",
+      "type": "paragraph",
+      "name": "Four short lines",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 22.8,
+      "x": 105,
+      "y": "big.base+max(48,big.y+big.h-big.base+26)",
+      "width": 790,
+      "anchorY": "top",
+      "leading": 1.42,
+      "tracking": 0,
+      "justify": "all",
+      "color": "main"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.3
+    }
+  ]
+}

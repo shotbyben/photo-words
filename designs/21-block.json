@@ -1,0 +1,131 @@
+{
+  "id": "block",
+  "name": "Orange block",
+  "fields": [
+    {"id":"big","label":"Heavy word","sample":"LAZY"},
+    {"id":"a","label":"Text 1","sample":"One croissant\nis a snack"},
+    {"id":"b","label":"Text 2","sample":"Two is a\nbreakfast"},
+    {"id":"c","label":"Text 3","sample":"Three is\na holiday"},
+    {"id":"line","label":"Top line","sample":"Room 12, no plans"}
+  ],
+  "palettes": [
+    {"main":"#ff4f17","paper":"#efe6d2","ink":"#17130f"},
+    {"main":"#1c4fd0","paper":"#f1ead9","ink":"#17130f"},
+    {"main":"#f2b21b","paper":"#1c1916","ink":"#f6eedd"},
+    {"main":"#e63a6e","paper":"#f6e4dc","ink":"#3a1020"}
+  ],
+  "layers": [
+    {
+      "id": "paper",
+      "type": "fill",
+      "name": "Paper",
+      "rect": [0,0,1000,"H"],
+      "color": "paper"
+    },
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "frame": [60,"if(H>1500,130,50)+56",880,"H*0.75-if(H>1500,130,50)-56"]
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Top line",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 25.08,
+      "lines": 1,
+      "x": 60,
+      "y": "if(H>1500,130,50)+4",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "ink"
+    },
+    {
+      "id": "dots",
+      "type": "drawing",
+      "name": "Color dots",
+      "color": "ink",
+      "width": 0,
+      "strokes": [{"dot":[800,"if(H>1500,130,50)+14",13],"fill":true,"color":"#ff4f17"},{"dot":[834,"if(H>1500,130,50)+14",13],"fill":true,"color":"#f2b21b"},{"dot":[868,"if(H>1500,130,50)+14",13],"fill":true,"color":"#2c6e58"},{"dot":[902,"if(H>1500,130,50)+14",13],"fill":true,"color":"#8fc3d6"},{"dot":[936,"if(H>1500,130,50)+14",13],"fill":true,"color":"#17130f"}]
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Heavy word",
+      "field": "big",
+      "font": "gasoek-one",
+      "fitWidth": 920,
+      "maxHeight": "H*0.25",
+      "lines": 1,
+      "x": 500,
+      "y": "H*0.82",
+      "anchorX": 0.5,
+      "anchorY": "bottom",
+      "tracking": -0.02,
+      "leading": 1,
+      "stretch": 1.2,
+      "case": "upper",
+      "color": "main",
+      "wear": 0.85
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Text 1",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 23.94,
+      "x": 60,
+      "y": "H*0.82+34",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1.18,
+      "stretch": 1,
+      "color": "ink"
+    },
+    {
+      "id": "b",
+      "type": "text",
+      "name": "Text 2",
+      "field": "b",
+      "font": "instrument-sans-semibold",
+      "size": 23.94,
+      "x": 400,
+      "y": "H*0.82+34",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1.18,
+      "stretch": 1,
+      "color": "ink"
+    },
+    {
+      "id": "c",
+      "type": "text",
+      "name": "Text 3",
+      "field": "c",
+      "font": "instrument-sans-semibold",
+      "size": 23.94,
+      "x": 740,
+      "y": "H*0.82+34",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1.18,
+      "stretch": 1,
+      "color": "ink"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.22
+    }
+  ]
+}

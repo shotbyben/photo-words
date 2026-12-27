@@ -1,0 +1,128 @@
+{
+  "id": "arch",
+  "name": "Arch and side word",
+  "fields": [
+    {"id":"big","label":"Word on the side","sample":"ESPRESSO"},
+    {"id":"two","label":"In the circle","sample":"until\nnoon"},
+    {"id":"a","label":"Bottom line","sample":"Breakfast in bed"},
+    {"id":"line","label":"Small line","sample":"just call the front desk"}
+  ],
+  "palettes": [
+    {"paper":"#f4ddd0","main":"#4a2018","second":"#fff7ec"},
+    {"paper":"#24382f","main":"#f4e4c4","second":"#d8492b"},
+    {"paper":"#f3b42c","main":"#5a1f10","second":"#fff3da"},
+    {"paper":"#dfe7ea","main":"#1f3f6b","second":"#ffffff"}
+  ],
+  "vars": [
+    ["t","if(H>1500,170,66)"],
+    ["b","H-if(H>1500,300,190)"]
+  ],
+  "layers": [
+    {
+      "id": "paper",
+      "type": "fill",
+      "name": "Paper",
+      "rect": [0,0,1000,"H"],
+      "color": "paper"
+    },
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "frame": [60,"t",640,"b-t"],
+      "shape": "arch"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Word on the side",
+      "field": "big",
+      "font": "marcellus",
+      "fitWidth": "b-t",
+      "maxHeight": 215,
+      "lines": 1,
+      "x": 835,
+      "y": "(b+t)/2",
+      "anchorX": 0.5,
+      "anchorY": "middle",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "rotation": 90,
+      "case": "upper",
+      "color": "main",
+      "outline": 0.012
+    },
+    {
+      "id": "circle",
+      "type": "drawing",
+      "name": "Circle",
+      "color": "main",
+      "width": 5,
+      "strokes": [{"dot":[648,"t+92",104],"fill":true,"color":"second"},{"ellipse":[648,"t+92",104,104]}],
+      "group": "circle"
+    },
+    {
+      "id": "two",
+      "type": "text",
+      "name": "In the circle",
+      "field": "two",
+      "group": "circle",
+      "font": "marcellus",
+      "size": 50,
+      "maxWidth": 160,
+      "x": 648,
+      "y": "t+92",
+      "anchorX": 0.5,
+      "anchorY": "middle",
+      "align": 0.5,
+      "tracking": 0,
+      "leading": 0.98,
+      "stretch": 1,
+      "color": "main",
+      "outline": 0.008
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Bottom line",
+      "field": "a",
+      "font": "hanken-grotesk-extrabold",
+      "size": 40,
+      "maxWidth": 860,
+      "lines": 1,
+      "x": 60,
+      "y": "b+62",
+      "anchorX": 0,
+      "anchorY": "baseline",
+      "tracking": -0.03,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Small line",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 27.36,
+      "maxWidth": 860,
+      "lines": 1,
+      "x": 60,
+      "y": "b+104",
+      "anchorX": 0,
+      "anchorY": "baseline",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.1
+    }
+  ]
+}

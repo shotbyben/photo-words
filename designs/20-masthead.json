@@ -1,0 +1,117 @@
+{
+  "id": "masthead",
+  "name": "Magazine name",
+  "fields": [
+    {"id":"big","label":"Magazine name","sample":"ipanema"},
+    {"id":"line","label":"Middle line","sample":"the ball never touches the sand"},
+    {"id":"a","label":"Up the side","sample":"Issue 22, the beach number"},
+    {"id":"b","label":"Bottom right","sample":"Sun\nSea\nSunday"}
+  ],
+  "palettes": [
+    {"main":"#f5a31b","second":"#ffffff"},
+    {"main":"#ee3a20","second":"#ffffff"},
+    {"main":"#f6eedd","second":"#f6eedd"},
+    {"main":"#123c5a","second":"#123c5a"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "shade",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": "H",
+      "to": "H*0.6",
+      "strength": 0.35,
+      "color": "#08070a",
+      "when": "second.light"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Magazine name",
+      "field": "big",
+      "font": "hanken-grotesk-extrabold",
+      "fitWidth": 950,
+      "maxHeight": "H*0.3",
+      "lines": 1,
+      "x": 500,
+      "y": "top-24",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": -0.07,
+      "leading": 1,
+      "stretch": 1.08,
+      "case": "lower",
+      "color": "main"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Middle line",
+      "field": "line",
+      "font": "gloock",
+      "size": 40,
+      "maxWidth": 760,
+      "lines": 1,
+      "x": 500,
+      "y": "H*0.62",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "second",
+      "shadow": 0.75,
+      "shadowBlur": 26
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Up the side",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 21.66,
+      "lines": 1,
+      "x": 40,
+      "y": "bottom-160",
+      "anchorX": 0.5,
+      "anchorY": "middle",
+      "tracking": 0.06,
+      "leading": 1,
+      "stretch": 1,
+      "rotation": -90,
+      "case": "upper",
+      "color": "second",
+      "shadow": 0.35,
+      "shadowBlur": 26
+    },
+    {
+      "id": "b",
+      "type": "text",
+      "name": "Bottom right",
+      "field": "b",
+      "font": "instrument-sans-semibold",
+      "size": 26,
+      "x": 938,
+      "y": "bottom",
+      "anchorX": 1,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1.05,
+      "stretch": 1,
+      "color": "second",
+      "shadow": 0.35,
+      "shadowBlur": 26
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.26
+    }
+  ]
+}

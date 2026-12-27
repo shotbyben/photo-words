@@ -1,0 +1,61 @@
+{
+  "id": "scatter",
+  "name": "Loose handwriting",
+  "fields": [
+    {"id":"big","label":"A sentence","sample":"run in before you think about it"},
+    {"id":"line","label":"Corner","sample":"Playa Maderas,\n18:52"}
+  ],
+  "palettes": [
+    {"main":"#ffffff"},
+    {"main":"#ffd21a"},
+    {"main":"#17130f"},
+    {"main":"#ff5a36"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "darkness": 0.06
+    },
+    {
+      "id": "big",
+      "type": "scatter",
+      "name": "A sentence",
+      "field": "big",
+      "font": "reenie-beanie",
+      "maxSize": 230,
+      "minSize": 120,
+      "maxWords": 12,
+      "top": "top+110",
+      "bottom": "bottom-70",
+      "color": "main",
+      "outline": 0.012,
+      "tracking": 0
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Corner",
+      "field": "line",
+      "font": "instrument-serif-italic",
+      "size": 29,
+      "x": 938,
+      "y": "bottom",
+      "anchorX": 1,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1.08,
+      "stretch": 1,
+      "color": "main",
+      "shadow": 0.3,
+      "shadowBlur": 26
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.2
+    }
+  ]
+}

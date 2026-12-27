@@ -1,0 +1,91 @@
+{
+  "id": "route",
+  "name": "Route line",
+  "fields": [
+    {"id":"big","label":"Start","sample":"Start"},
+    {"id":"a","label":"Bottom left","sample":"Santa Teresa\n83 km"},
+    {"id":"b","label":"Bottom right","sample":"July 2025\n06:20"}
+  ],
+  "palettes": [
+    {"main":"#f2f04a"},
+    {"main":"#ff5a2c"},
+    {"main":"#ffffff"},
+    {"main":"#6ee7d2"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "look": "bw",
+      "darkness": 0.22
+    },
+    {
+      "id": "route",
+      "type": "drawing",
+      "name": "Route",
+      "color": "main",
+      "width": 4.5,
+      "strokes": [{"points":[[470,"H*0.14"],[500,"H*0.1772"],[490,"H*0.2082"],[550,"H*0.2454"],[560,"H*0.295"],[620,"H*0.3322"],[600,"H*0.3694"],[660,"H*0.4066"],[630,"H*0.45"],[520,"H*0.4438"],[450,"H*0.4748"],[370,"H*0.4314"],[340,"H*0.4686"],[380,"H*0.512"],[330,"H*0.5492"],[360,"H*0.5988"],[320,"H*0.636"],[390,"H*0.6732"],[370,"H*0.7166"],[500,"H*0.7228"],[560,"H*0.698"],[620,"H*0.7352"],[660,"H*0.76"]],"smooth":true},{"dot":[660,"H*0.76",9],"fill":true},{"rect":[440,"H*0.14-52",12,12],"fill":true},{"rect":[464,"H*0.14-52",12,12],"fill":true},{"rect":[488,"H*0.14-52",12,12],"fill":true},{"rect":[452,"H*0.14-40",12,12],"fill":true},{"rect":[476,"H*0.14-40",12,12],"fill":true},{"rect":[440,"H*0.14-28",12,12],"fill":true},{"rect":[464,"H*0.14-28",12,12],"fill":true},{"rect":[488,"H*0.14-28",12,12],"fill":true}]
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Start",
+      "field": "big",
+      "font": "geist-mono-medium",
+      "size": 27.36,
+      "maxWidth": 330,
+      "lines": 1,
+      "x": 656,
+      "y": "H*0.76+30",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Bottom left",
+      "field": "a",
+      "font": "geist-mono-medium",
+      "size": 27.36,
+      "x": 62,
+      "y": "bottom",
+      "anchorX": 0,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1.35,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "b",
+      "type": "text",
+      "name": "Bottom right",
+      "field": "b",
+      "font": "geist-mono-medium",
+      "size": 27.36,
+      "x": 938,
+      "y": "bottom",
+      "anchorX": 1,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1.35,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.4
+    }
+  ]
+}

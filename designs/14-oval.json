@@ -1,0 +1,72 @@
+{
+  "id": "oval",
+  "name": "Surfboard badge",
+  "fields": [
+    {"id":"big","label":"Name","sample":"GIGANTE"},
+    {"id":"line","label":"Under the badge","sample":"left at the fig tree, then follow the noise"}
+  ],
+  "palettes": [
+    {"main":"#0f3a5c"},
+    {"main":"#f6eedd"},
+    {"main":"#ffd21a"},
+    {"main":"#ff5a2c"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "ring",
+      "type": "drawing",
+      "name": "Oval line",
+      "color": "main",
+      "width": 7,
+      "strokes": [{"ellipse":[500,"H*0.34",422,134]}],
+      "group": "badge"
+    },
+    {
+      "id": "big",
+      "type": "warp",
+      "name": "Name",
+      "field": "big",
+      "font": "gasoek-one",
+      "rows": "one",
+      "x": 118,
+      "width": 764,
+      "top": "H*0.34-sqrt(max(0,1-((u*2-1)*0.955)^2))*101.48",
+      "bottom": "H*0.34+sqrt(max(0,1-((u*2-1)*0.955)^2))*101.48",
+      "tracking": 0.01,
+      "case": "upper",
+      "color": "main",
+      "group": "badge"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Under the badge",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 27.36,
+      "maxWidth": 700,
+      "lines": 1,
+      "x": 500,
+      "y": "H*0.34+174",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main",
+      "shadow": 0.4,
+      "shadowBlur": 26
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.28
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "id": "peak",
+  "name": "Mountain of words",
+  "fields": [
+    {"id":"big","label":"A long sentence","sample":"We climbed for an hour to slide down for eleven seconds and did it all again"},
+    {"id":"line","label":"Small line","sample":"Huacachina, Peru"},
+    {"id":"a","label":"Top corner","sample":"Sand in everything"}
+  ],
+  "palettes": [
+    {"main":"#f4441c"},
+    {"main":"#f6eedd"},
+    {"main":"#ffd21a"},
+    {"main":"#123c5a"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "big",
+      "type": "warp",
+      "name": "A long sentence",
+      "field": "big",
+      "font": "antonio-bold",
+      "rows": "pyramid",
+      "vars": [["rh","min(H*0.072,H*0.4/n)"],["y0","H*0.085+if(H>1500,60,0)+r*(rh+if(n<4,30,9))"],["amp","12+34*(r+1)/n"]],
+      "x": "500-(130+740*((r+1)/n)^0.92)/2",
+      "width": "130+740*((r+1)/n)^0.92",
+      "top": "y0-amp*sin(pi*u)+amp*0.7",
+      "bottom": "y0+rh-amp*sin(pi*u)+amp*0.7",
+      "tracking": 0,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Small line",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 28.5,
+      "lines": 1,
+      "x": 500,
+      "y": "bottom",
+      "anchorX": 0.5,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main",
+      "shadow": 0.4,
+      "shadowBlur": 26
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Top corner",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 21.66,
+      "lines": 1,
+      "x": 62,
+      "y": "top*0.75",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main",
+      "shadow": 0.3,
+      "shadowBlur": 26
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.16
+    }
+  ]
+}

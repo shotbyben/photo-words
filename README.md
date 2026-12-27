@@ -1,0 +1,35 @@
+# Photo Words
+
+A free Photoshop panel that puts designed words on a photo. It has 29 designs. You see each one on your own photo, type your words in English or Hebrew, adjust any part, and place it.
+
+- The words become real Photoshop layers in one group above the photo. The photo's own layer is not changed, scaled or recolored.
+- Straight text stays editable text. Words that are bent along a curve become vector shapes. To change those, type in the panel and press Update.
+- Effects that change how the photo looks (grain, darker edges, black and white) are off until you turn them on, and sit on their own layers.
+- Designs with paper around the photo make the canvas larger. They do not shrink the photo.
+- Save a full-size TIFF, PNG or JPEG copy in the document's own color profile. TIFF and PNG lose nothing. A JPEG is compressed again when it is saved.
+
+Needs Photoshop 2025 (26.0) or later.
+
+## Install
+
+1. Install the fonts in `photo-words-fonts.zip`.
+2. Double-click `photo-words.ccx`. Creative Cloud warns that the plugin is not from its marketplace; choose Install.
+3. Restart Photoshop, open a photo, and choose Plugins > Photo Words.
+
+A RAW file opens through Camera Raw first. From Lightroom, use Edit in Photoshop.
+
+## How it is made
+
+| Folder | What is in it |
+| --- | --- |
+| `designs/` | One file per design. Every font, size, position, spacing, color and layer is a value you can change. |
+| `core/` | Reads a design and gives the place of every element. Draws the preview. |
+| `plugin/` | The Photoshop side (`place.js`) and the panel. |
+| `fonts/` | Free fonts with their licenses, prepared by `tools/fonts.py`. |
+| `tools/` | `build.py` makes the installer in `dist/`. `panel-test.js` tests the panel in Chrome. |
+
+In a design file, 1000 units are the width of the picture and `H` is its height. A position can be a sum such as `"big.y + big.h*0.3"`, which follows another part.
+
+Fonts of your own go in `private/fonts` as `<id>.ttf`. Run `python3 tools/fonts.py private`, then `python3 tools/build.py private`. That folder is ignored by git.
+
+MIT license for the code. The fonts keep their own licenses, listed in `fonts/LICENSES.md`.

@@ -1,0 +1,129 @@
+{
+  "id": "edge",
+  "name": "Off the edge",
+  "fields": [
+    {"id":"big","label":"Huge word","sample":"ANDES"},
+    {"id":"a","label":"Left text","sample":"Four thousand metres up the air is thin, the road is dust and the radio only finds one station"},
+    {"id":"b","label":"Right text","sample":"We asked for directions twice and got two different answers. Both of them turned out to be right"},
+    {"id":"line","label":"Bottom line","sample":"Nobody was in a hurry"}
+  ],
+  "palettes": [
+    {"main":"#f6eedd"},
+    {"main":"#ff4a22"},
+    {"main":"#ffd21a"},
+    {"main":"#8fd3e0"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "look": "bw",
+      "darkness": 0.1
+    },
+    {
+      "id": "shadeTop",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": 0,
+      "to": "H*0.5",
+      "strength": 0.72,
+      "color": "#08070a"
+    },
+    {
+      "id": "shadeBottom",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": "H",
+      "to": "H*0.62",
+      "strength": 0.8,
+      "color": "#08070a"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Huge word",
+      "field": "big",
+      "font": "tinos-bold",
+      "fitWidth": 1150,
+      "maxHeight": "H*0.3",
+      "lines": 1,
+      "x": 500,
+      "y": "top+20",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": -0.05,
+      "leading": 1,
+      "stretch": 1.12,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "a",
+      "type": "paragraph",
+      "name": "Left text",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 21.09,
+      "x": 62,
+      "y": "bottom-75",
+      "width": 330,
+      "anchorY": "bottom",
+      "leading": 1.24,
+      "tracking": 0,
+      "justify": "yes",
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "b",
+      "type": "paragraph",
+      "name": "Right text",
+      "field": "b",
+      "font": "instrument-sans-semibold",
+      "size": 21.09,
+      "x": 608,
+      "y": "bottom-75",
+      "width": 330,
+      "anchorY": "bottom",
+      "leading": 1.24,
+      "tracking": 0,
+      "justify": "yes",
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "shield",
+      "type": "drawing",
+      "name": "Shield",
+      "color": "main",
+      "width": 2.5,
+      "strokes": [{"path":[["M",500,"bottom-193"],["L",546,"bottom-175"],["Q",546,"bottom-105",500,"bottom-75"],["Q",454,"bottom-105",454,"bottom-175"],["Z"],["M",470,"bottom-123"],["L",490,"bottom-155"],["L",502,"bottom-137"],["L",514,"bottom-151"],["L",531,"bottom-123"]]}]
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Bottom line",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 28.5,
+      "maxWidth": 860,
+      "lines": 1,
+      "x": 500,
+      "y": "bottom",
+      "anchorX": 0.5,
+      "anchorY": "bottom",
+      "tracking": 0.04,
+      "leading": 1,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.3
+    }
+  ]
+}

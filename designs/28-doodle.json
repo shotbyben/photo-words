@@ -1,0 +1,128 @@
+{
+  "id": "doodle",
+  "name": "Drawn on the frame",
+  "fields": [
+    {"id":"big","label":"Handwriting","sample":"Venao!"},
+    {"id":"two","label":"By the sun","sample":"hot"},
+    {"id":"line","label":"Small line","sample":"Panama, barefoot"}
+  ],
+  "palettes": [
+    {"paper":"#b9cdd3","main":"#ffffff"},
+    {"paper":"#f0a23a","main":"#fff8ea"},
+    {"paper":"#f3ead8","main":"#d8391f"},
+    {"paper":"#1f4d5c","main":"#ffe9a8"}
+  ],
+  "vars": [
+    ["h","H-620"],
+    ["y","(H-h)/2+10"]
+  ],
+  "layers": [
+    {
+      "id": "paper",
+      "type": "fill",
+      "name": "Paper",
+      "rect": [0,0,1000,"H"],
+      "color": "paper"
+    },
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "frame": [140,"y",720,"h"]
+    },
+    {
+      "id": "sun",
+      "type": "drawing",
+      "name": "Sun",
+      "color": "main",
+      "width": 6.5,
+      "strokes": [{"along":{"steps":40,"x":"800+(6+u*46)*cos(u*pi*5.2)","y":"y-46+(6+u*46)*sin(u*pi*5.2)"},"smooth":true},{"points":[[869.2,"y-35.5"],[885.3,"y-28.7"],[902.8,"y-30.5"]],"smooth":true},{"points":[[858.6,"y+0.8"],[870.1,"y+15.9"],[887.5,"y+23.9"]],"smooth":true},{"points":[[825.5,"y+19.2"],[830.2,"y+44.1"],[843.8,"y+65.7"]],"smooth":true},{"points":[[788.8,"y+28.2"],[782.2,"y+41.7"],[784.5,"y+56.8"]],"smooth":true},{"points":[[756.3,"y+8.7"],[739.8,"y+22.2"],[730.1,"y+41.5"]],"smooth":true},{"points":[[730.2,"y-18.6"],[707.6,"y-15"],[688.3,"y-2.2"]],"smooth":true},{"points":[[730.8,"y-56.5"],[714.7,"y-63.3"],[697.2,"y-61.5"]],"smooth":true},{"points":[[741.4,"y-92.8"],[729.9,"y-107.9"],[712.5,"y-115.9"]],"smooth":true},{"points":[[774.4,"y-111.2"],[769.8,"y-136.1"],[756.2,"y-157.7"]],"smooth":true},{"points":[[811.2,"y-120.2"],[817.8,"y-133.7"],[815.5,"y-148.8"]],"smooth":true},{"points":[[843.7,"y-100.7"],[860.2,"y-114.2"],[869.9,"y-133.5"]],"smooth":true},{"points":[[869.8,"y-73.4"],[892.4,"y-77"],[911.7,"y-89.8"]],"smooth":true}]
+    },
+    {
+      "id": "palm",
+      "type": "drawing",
+      "name": "Palm tree",
+      "color": "main",
+      "width": 6.5,
+      "strokes": [{"points":[[142,"y-74"],[164,"y-74+h*0.3"],[160,"y-74+h*0.62"],[128,"y+h-40"]],"smooth":true},{"points":[[164,"y-70"],[188,"y-74+h*0.3"],[186,"y-74+h*0.64"],[172,"y+h-40"]],"smooth":true},{"points":[[154,"y-74+(h+34)*1/7"],[170,"y-74+(h+34)*1/7+10"],[186,"y-74+(h+34)*1/7-3"]],"smooth":true,"width":4.5},{"points":[[154,"y-74+(h+34)*2/7"],[170,"y-74+(h+34)*2/7+10"],[186,"y-74+(h+34)*2/7-3"]],"smooth":true,"width":4.5},{"points":[[154,"y-74+(h+34)*3/7"],[170,"y-74+(h+34)*3/7+10"],[186,"y-74+(h+34)*3/7-3"]],"smooth":true,"width":4.5},{"points":[[154,"y-74+(h+34)*4/7"],[170,"y-74+(h+34)*4/7+10"],[186,"y-74+(h+34)*4/7-3"]],"smooth":true,"width":4.5},{"points":[[154,"y-74+(h+34)*5/7"],[170,"y-74+(h+34)*5/7+10"],[186,"y-74+(h+34)*5/7-3"]],"smooth":true,"width":4.5},{"points":[[154,"y-74+(h+34)*6/7"],[170,"y-74+(h+34)*6/7+10"],[186,"y-74+(h+34)*6/7-3"]],"smooth":true,"width":4.5},{"points":[[152,"y-74"],[86,"y-105"],[22,"y-44"]],"smooth":true},{"points":[[22,"y-42.5"],[34.8,"y-38.2"],[47.6,"y-61.5"],[60.4,"y-48.3"],[73.2,"y-76.1"],[86,"y-60.1"],[98.8,"y-83"],[111.6,"y-71.5"],[124.4,"y-81.9"],[137.2,"y-78.8"],[150,"y-74"]],"smooth":true,"width":5},{"points":[[152,"y-74"],[98,"y-151"],[46,"y-136"]],"smooth":true},{"points":[[46,"y-134.5"],[56.4,"y-121"],[66.8,"y-135.1"],[77.2,"y-112.7"],[87.6,"y-131.3"],[98,"y-106.1"],[108.4,"y-119.8"],[118.8,"y-99.1"],[129.2,"y-100.3"],[139.6,"y-88"],[150,"y-74"]],"smooth":true,"width":5},{"points":[[152,"y-74"],[145,"y-176"],[140,"y-186"]],"smooth":true},{"points":[[140,"y-184.5"],[141,"y-166"],[142,"y-175.1"],[143,"y-147.7"],[144,"y-161.3"],[145,"y-131.1"],[146,"y-139.8"],[147,"y-114.1"],[148,"y-110.3"],[149,"y-93"],[150,"y-74"]],"smooth":true,"width":5},{"points":[[152,"y-74"],[202,"y-159"],[254,"y-152"]],"smooth":true},{"points":[[254,"y-150.5"],[243.6,"y-135.4"],[233.2,"y-147.9"],[222.8,"y-123.9"],[212.4,"y-140.9"],[202,"y-114.1"],[191.6,"y-126.2"],[181.2,"y-103.9"],[170.8,"y-103.5"],[160.4,"y-89.6"],[150,"y-74"]],"smooth":true,"width":5},{"points":[[152,"y-74"],[225,"y-109"],[300,"y-52"]],"smooth":true},{"points":[[300,"y-50.5"],[285,"y-45.4"],[270,"y-67.9"],[255,"y-53.9"],[240,"y-80.9"],[225,"y-64.1"],[210,"y-86.2"],[195,"y-73.9"],[180,"y-83.5"],[165,"y-79.6"],[150,"y-74"]],"smooth":true,"width":5},{"points":[[152,"y-74"],[192,"y-81"],[234,"y+4"]],"smooth":true},{"points":[[234,"y+5.5"],[225.6,"y+5"],[217.2,"y-23.1"],[208.8,"y-14.7"],[200.4,"y-47.3"],[192,"y-36.1"],[183.6,"y-63.8"],[175.2,"y-57.1"],[166.8,"y-72.3"],[158.4,"y-74"],[150,"y-74"]],"smooth":true,"width":5}]
+    },
+    {
+      "id": "waves",
+      "type": "drawing",
+      "name": "Waves",
+      "color": "main",
+      "width": 6.5,
+      "strokes": [{"along":{"steps":60,"x":"420+440*u","y":"y+h+2+20*sin(u*32)*(0.5+u*0.7)"},"smooth":true},{"along":{"steps":40,"x":"862+40*sin(u*14)+u*18","y":"y+h-10-u*h*0.42"},"smooth":true}]
+    },
+    {
+      "id": "birds",
+      "type": "drawing",
+      "name": "Birds",
+      "color": "main",
+      "width": 5,
+      "strokes": [{"points":[[446,"y-48"],[460,"y-56"],[470,"y-40"],[482,"y-55"],[496,"y-46"]],"smooth":true,"width":5},{"points":[[516,"y-74"],[530,"y-82"],[540,"y-66"],[552,"y-81"],[566,"y-72"]],"smooth":true,"width":5}]
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Handwriting",
+      "field": "big",
+      "font": "covered-by-your-grace",
+      "size": 150,
+      "maxWidth": 560,
+      "lines": 1,
+      "x": 74,
+      "y": "y+h+64",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "rotation": -3,
+      "color": "main"
+    },
+    {
+      "id": "two",
+      "type": "text",
+      "name": "By the sun",
+      "field": "two",
+      "font": "covered-by-your-grace",
+      "size": 58,
+      "maxWidth": 240,
+      "lines": 1,
+      "x": 942,
+      "y": "y-176",
+      "anchorX": 1,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "rotation": 8,
+      "color": "main"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Small line",
+      "field": "line",
+      "font": "covered-by-your-grace",
+      "size": 46,
+      "maxWidth": 330,
+      "lines": 1,
+      "x": 938,
+      "y": "y+h+96",
+      "anchorX": 1,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.1
+    }
+  ]
+}

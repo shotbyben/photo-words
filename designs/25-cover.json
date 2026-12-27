@@ -1,0 +1,107 @@
+{
+  "id": "cover",
+  "name": "Words around you",
+  "fields": [
+    {"id":"big","label":"Magazine name","sample":"LONG TABLE"},
+    {"id":"two","label":"Left curve","sample":"Iced coffee"},
+    {"id":"c","label":"Right curve","sample":"and no shoes"},
+    {"id":"line","label":"Bottom curve","sample":"the friends you make while waiting for waves"}
+  ],
+  "palettes": [
+    {"main":"#ff9a3c","second":"#ffffff"},
+    {"main":"#ffe03a","second":"#ffffff"},
+    {"main":"#f6eedd","second":"#f6eedd"},
+    {"main":"#ff5a36","second":"#ffe6cf"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "darkness": 0.1
+    },
+    {
+      "id": "shadeTop",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": 0,
+      "to": "H*0.3",
+      "strength": 0.45,
+      "color": "#08070a"
+    },
+    {
+      "id": "shadeBottom",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": "H",
+      "to": "H*0.75",
+      "strength": 0.45,
+      "color": "#08070a"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Magazine name",
+      "field": "big",
+      "font": "federo",
+      "fitWidth": 900,
+      "maxHeight": "H*0.17",
+      "lines": 1,
+      "x": 500,
+      "y": "top-14",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": -0.02,
+      "leading": 1,
+      "stretch": 1.35,
+      "case": "upper",
+      "color": "main",
+      "outline": 0.012
+    },
+    {
+      "id": "two",
+      "type": "path",
+      "name": "Left curve",
+      "field": "two",
+      "font": "gloock",
+      "size": 100,
+      "pathX": "500+372*cos((140+98*u)*pi/180)",
+      "pathY": "H*0.58+H*0.3*sin((140+98*u)*pi/180)",
+      "cover": 0.98,
+      "color": "second",
+      "tracking": 0
+    },
+    {
+      "id": "c",
+      "type": "path",
+      "name": "Right curve",
+      "field": "c",
+      "font": "gloock",
+      "size": 100,
+      "pathX": "500+372*cos((-56+98*u)*pi/180)",
+      "pathY": "H*0.58+H*0.3*sin((-56+98*u)*pi/180)",
+      "cover": 0.98,
+      "color": "second",
+      "tracking": 0
+    },
+    {
+      "id": "line",
+      "type": "path",
+      "name": "Bottom curve",
+      "field": "line",
+      "font": "instrument-serif-italic",
+      "size": 46,
+      "pathX": "500+520*cos((142-104*u)*pi/180)",
+      "pathY": "H*0.56+H*0.39*sin((142-104*u)*pi/180)",
+      "cover": 0.96,
+      "color": "main",
+      "tracking": 0
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.2
+    }
+  ]
+}

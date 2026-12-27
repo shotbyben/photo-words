@@ -1,0 +1,111 @@
+{
+  "id": "badge",
+  "name": "Name and oval",
+  "fields": [
+    {"id":"line","label":"Two short lines","sample":"what are we drinking today?\nwhatever is cold"},
+    {"id":"big","label":"Name","sample":"Barraca"},
+    {"id":"two","label":"In the oval","sample":"GELADA"}
+  ],
+  "palettes": [
+    {"main":"#ffffff"},
+    {"main":"#17439c"},
+    {"main":"#ff4a22"},
+    {"main":"#ffe03a"}
+  ],
+  "vars": [
+    ["gap","if(two.none,0,if(big.none,0,0.16))"],
+    ["pad","if(two.none,0,0.42)"],
+    ["units","big.unit+gap+two.unit*0.7+pad*2"],
+    ["s","min(170,850/units)"],
+    ["left","500-units*s/2"],
+    ["ovalW","(two.unit*0.7+pad*2)*s"],
+    ["ovalX","if(big.rtl,left,left+(big.unit+gap)*s)+ovalW/2"],
+    ["mid","bottom-34-0.35*s"]
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "shade",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": "H",
+      "to": "H*0.5",
+      "strength": 0.62,
+      "color": "#140e08",
+      "when": "main.light"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Name",
+      "field": "big",
+      "font": "hanken-grotesk-extrabold",
+      "size": "s",
+      "lines": 1,
+      "x": "if(big.rtl,left+ovalW+gap*s,left)",
+      "y": "bottom-34",
+      "anchorX": 0,
+      "anchorY": "baseline",
+      "tracking": -0.075,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "ring",
+      "type": "drawing",
+      "name": "Oval line",
+      "color": "main",
+      "width": "s*0.06",
+      "strokes": [{"ellipse":["ovalX","mid","ovalW/2","0.574*s"]}],
+      "when": "1-two.none",
+      "group": "oval"
+    },
+    {
+      "id": "two",
+      "type": "text",
+      "name": "In the oval",
+      "field": "two",
+      "group": "oval",
+      "font": "hanken-grotesk-extrabold",
+      "size": "s*0.7",
+      "lines": 1,
+      "x": "ovalX",
+      "y": "mid",
+      "anchorX": 0.5,
+      "anchorY": "middle",
+      "tracking": -0.045,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Two short lines",
+      "field": "line",
+      "font": "hanken-grotesk-extrabold",
+      "size": 41,
+      "maxWidth": 820,
+      "x": 500,
+      "y": "bottom-100-0.7*s",
+      "anchorX": 0.5,
+      "anchorY": "bottom",
+      "align": 0.5,
+      "tracking": -0.045,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.14
+    }
+  ]
+}

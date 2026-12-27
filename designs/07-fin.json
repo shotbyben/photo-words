@@ -1,0 +1,132 @@
+{
+  "id": "fin",
+  "name": "Letters on the floor",
+  "fields": [
+    {"id":"big","label":"Huge word","sample":"WAX"},
+    {"id":"two","label":"Small title","sample":"The board\nthat went\nto six countries"},
+    {"id":"line","label":"Small text","sample":"Two dings, one lost fin and sand that will never come out. We still would not trade it."},
+    {"id":"a","label":"Corner","sample":"El Salvador\n2025"}
+  ],
+  "palettes": [
+    {"main":"#f2e3c6"},
+    {"main":"#ff4a22"},
+    {"main":"#ffd21a"},
+    {"main":"#123c5a"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "darkness": 0.05
+    },
+    {
+      "id": "shade",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": "H",
+      "to": "H*0.5",
+      "strength": 0.34,
+      "color": "#08070a"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Huge word",
+      "field": "big",
+      "font": "hanken-grotesk-extrabold",
+      "fitWidth": 800,
+      "maxHeight": "H*0.4",
+      "lines": 1,
+      "x": -6,
+      "y": "H+4",
+      "anchorX": 0,
+      "anchorY": "baseline",
+      "tracking": -0.045,
+      "leading": 1,
+      "stretch": 1.12,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "two",
+      "type": "text",
+      "name": "Small title",
+      "field": "two",
+      "font": "instrument-sans-semibold",
+      "size": 28,
+      "x": 640,
+      "y": "H*0.25",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main",
+      "shadow": 0.45,
+      "shadowBlur": 26
+    },
+    {
+      "id": "line",
+      "type": "paragraph",
+      "name": "Small text",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 20.52,
+      "x": 640,
+      "y": "H*0.25+108",
+      "width": 270,
+      "anchorY": "top",
+      "leading": 1.25,
+      "tracking": 0,
+      "color": "main",
+      "shadow": 0.45,
+      "shadowBlur": 26
+    },
+    {
+      "id": "barcode",
+      "type": "text",
+      "name": "Barcode",
+      "text": "60418",
+      "font": "libre-barcode-39-text",
+      "size": 92,
+      "x": 938,
+      "y": "top",
+      "anchorX": 1,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main",
+      "shadow": 0.45,
+      "shadowBlur": 26
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Corner",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 21.66,
+      "maxWidth": "980-min(big.w+14,850)",
+      "x": "min(big.w+14,850)",
+      "y": "H-34",
+      "anchorX": 0,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1.15,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main",
+      "shadow": 0.45,
+      "shadowBlur": 26
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.2
+    }
+  ]
+}

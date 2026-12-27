@@ -1,0 +1,152 @@
+{
+  "id": "tech",
+  "name": "Corner marks",
+  "fields": [
+    {"id":"big","label":"Two lines","sample":"The jungle has\nno street lights"},
+    {"id":"a","label":"Top left","sample":"Jimny 4x4\nLow range on"},
+    {"id":"b","label":"Top middle","sample":"N 09.64\nW 85.16"},
+    {"id":"c","label":"Top right","sample":"05.07.25\n18:04"}
+  ],
+  "palettes": [
+    {"main":"#ffffff"},
+    {"main":"#ffd21a"},
+    {"main":"#ff5a2c"},
+    {"main":"#c9ff5a"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "darkness": 0.08
+    },
+    {
+      "id": "shadeBottom",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": "H",
+      "to": "H*0.55",
+      "strength": 0.55,
+      "color": "#08070a"
+    },
+    {
+      "id": "shadeTop",
+      "type": "shade",
+      "name": "Shadow on the photo",
+      "from": 0,
+      "to": "H*0.25",
+      "strength": 0.4,
+      "color": "#08070a"
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Top left",
+      "field": "a",
+      "font": "geist-mono-medium",
+      "size": 19.95,
+      "x": 62,
+      "y": "top",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1.35,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "b",
+      "type": "text",
+      "name": "Top middle",
+      "field": "b",
+      "font": "geist-mono-medium",
+      "size": 19.95,
+      "x": 500,
+      "y": "top",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "align": 0.5,
+      "tracking": 0,
+      "leading": 1.35,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "c",
+      "type": "text",
+      "name": "Top right",
+      "field": "c",
+      "font": "geist-mono-medium",
+      "size": 19.95,
+      "x": 938,
+      "y": "top",
+      "anchorX": 1,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1.35,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "arrows",
+      "type": "drawing",
+      "name": "Corner arrows",
+      "color": "main",
+      "width": 2.6,
+      "strokes": [{"path":[["M",90,"top+114"],["L",66,"top+90"],["M",66,"top+108"],["L",66,"top+90"],["L",84,"top+90"]],"width":2.6},{"path":[["M",910,"top+114"],["L",934,"top+90"],["M",934,"top+108"],["L",934,"top+90"],["L",916,"top+90"]],"width":2.6},{"path":[["M",90,"bottom-24"],["L",66,"bottom+0"],["M",66,"bottom-18"],["L",66,"bottom+0"],["L",84,"bottom+0"]],"width":2.6},{"path":[["M",910,"bottom-24"],["L",934,"bottom+0"],["M",934,"bottom-18"],["L",934,"bottom+0"],["L",916,"bottom+0"]],"width":2.6}]
+    },
+    {
+      "id": "slashes",
+      "type": "text",
+      "name": "Three slashes",
+      "text": "///",
+      "font": "archivo-expanded-black",
+      "size": 74,
+      "x": 90,
+      "y": "bottom-140",
+      "anchorX": 0,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "skew": 0.1,
+      "color": "main"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Two lines",
+      "field": "big",
+      "font": "antonio-bold",
+      "size": 52,
+      "maxWidth": 520,
+      "x": 910,
+      "y": "bottom-140",
+      "anchorX": 1,
+      "anchorY": "bottom",
+      "align": 0,
+      "tracking": 0,
+      "leading": 1.14,
+      "stretch": 1,
+      "case": "upper",
+      "color": "main"
+    },
+    {
+      "id": "marks",
+      "type": "drawing",
+      "name": "Marks at the bottom",
+      "color": "main",
+      "width": 2.4,
+      "strokes": [{"along":{"steps":1,"x":"330+k*10+u*8","y":"bottom-u*18"},"repeat":9},{"along":{"steps":1,"x":"580+k*10+u*8","y":"bottom-u*18"},"repeat":9},{"dot":[470,"bottom-9",8],"fill":true},{"rect":[492,"bottom-17",16,16]},{"path":[["M",530,"bottom"],["L",540,"bottom-18"],["L",550,"bottom"],["Z"]]}]
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.26
+    }
+  ]
+}

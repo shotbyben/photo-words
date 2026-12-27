@@ -1,0 +1,73 @@
+{
+  "id": "horizon",
+  "name": "On the horizon",
+  "fields": [
+    {"id":"big","label":"Two lines","sample":"Salt\nSeason"},
+    {"id":"line","label":"Small script","sample":"see you at low tide"}
+  ],
+  "palettes": [
+    {"main":"#ff6a1f","second":"#ffd9a0"},
+    {"main":"#ffd21a","second":"#f6eedd"},
+    {"main":"#f6eedd","second":"#f6eedd"},
+    {"main":"#ff3f6c","second":"#ffe0c4"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Two lines",
+      "field": "big",
+      "font": "caprasimo",
+      "fitWidth": 720,
+      "maxHeight": "H*0.36",
+      "lines": 2,
+      "x": 500,
+      "y": "H*0.56",
+      "anchorX": 0.5,
+      "anchorY": "bottom",
+      "align": 0.5,
+      "tracking": -0.045,
+      "leading": 0.8,
+      "stretch": 1.08,
+      "color": "main"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Small script",
+      "field": "line",
+      "font": "instrument-serif-italic",
+      "size": 38,
+      "maxWidth": 620,
+      "lines": 1,
+      "x": 500,
+      "y": "bottom-26",
+      "anchorX": 0.5,
+      "anchorY": "middle",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "second"
+    },
+    {
+      "id": "dashes",
+      "type": "drawing",
+      "name": "Lines beside it",
+      "color": "second",
+      "width": 2,
+      "strokes": [{"path":[["M","line.x-22","bottom-26"],["L","line.x-92","bottom-26"],["M","line.x+line.w+22","bottom-26"],["L","line.x+line.w+92","bottom-26"]]}],
+      "when": "1-line.none"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.3
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "id": "brush",
+  "name": "Brush on color",
+  "fields": [
+    {"id":"big","label":"A sentence","sample":"leave the phone in the van and go look"},
+    {"id":"line","label":"Small line","sample":"signed, the ocean"}
+  ],
+  "palettes": [
+    {"main":"#ec2a78","second":"#17130f","light":"#ffd51f","dark":"#5a3300"},
+    {"main":"#1a3fc4","second":"#1a3fc4","light":"#ffb9cf","dark":"#6a1238"},
+    {"main":"#e8371c","second":"#e8371c","light":"#bfe6f2","dark":"#0f3550"},
+    {"main":"#ffffff","second":"#ffffff","light":"#ff8a4a","dark":"#5c1408"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "look": "two-colors"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "A sentence",
+      "field": "big",
+      "font": "knewave",
+      "size": 158,
+      "maxWidth": 800,
+      "maxHeight": "H*0.66",
+      "lines": "if(big.breaks,0,max(2,min(6,floor(big.words/2+1))))",
+      "x": 500,
+      "y": "H*0.47",
+      "anchorX": 0.5,
+      "anchorY": "middle",
+      "align": 0.5,
+      "tracking": 0,
+      "leading": 0.86,
+      "stretch": 1,
+      "rotation": -3,
+      "color": "main"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Small line",
+      "field": "line",
+      "font": "reenie-beanie",
+      "size": 52,
+      "maxWidth": 800,
+      "lines": 1,
+      "x": 500,
+      "y": "bottom",
+      "anchorX": 0.5,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "second",
+      "outline": 0.015
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.2
+    }
+  ]
+}

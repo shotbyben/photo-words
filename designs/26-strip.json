@@ -1,0 +1,109 @@
+{
+  "id": "strip",
+  "name": "Color strip",
+  "fields": [
+    {"id":"big","label":"Top right","sample":"first the\ncoffee"},
+    {"id":"two","label":"Bottom left","sample":"then\nthe rest of\nthe world"}
+  ],
+  "palettes": [
+    {"main":"#ffffff","strip":"#ff2a22"},
+    {"main":"#ffffff","strip":"#ffb51f"},
+    {"main":"#ffffff","strip":"#2f7dff"},
+    {"main":"#ffffff","strip":"#ff7ab0"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo",
+      "look": "bw"
+    },
+    {
+      "id": "blur",
+      "type": "blur",
+      "name": "Blur",
+      "rect": [0,0,1000,"H"],
+      "except": [335,0,300,"H"],
+      "amount": 30
+    },
+    {
+      "id": "dim",
+      "type": "fill",
+      "name": "Darker sides",
+      "rect": [0,0,1000,"H"],
+      "color": "#0a0a0c",
+      "opacity": 0.22,
+      "effect": true,
+      "except": [335,0,300,"H"]
+    },
+    {
+      "id": "strip",
+      "type": "fill",
+      "name": "Color strip",
+      "rect": [335,0,300,"H"],
+      "color": "strip",
+      "blend": "multiply",
+      "effect": true
+    },
+    {
+      "id": "edgeLeft",
+      "type": "fill",
+      "name": "Left edge",
+      "rect": [333,0,3,"H"],
+      "color": "#0b0b0d"
+    },
+    {
+      "id": "edgeRight",
+      "type": "fill",
+      "name": "Right edge",
+      "rect": [634,0,3,"H"],
+      "color": "#0b0b0d"
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Top right",
+      "field": "big",
+      "font": "instrument-sans-semibold",
+      "size": 44,
+      "maxWidth": 270,
+      "x": 675,
+      "y": "top+H*0.13",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1.12,
+      "stretch": 1,
+      "case": "lower",
+      "color": "main",
+      "shadow": 0.5,
+      "shadowBlur": 26
+    },
+    {
+      "id": "two",
+      "type": "text",
+      "name": "Bottom left",
+      "field": "two",
+      "font": "instrument-sans-semibold",
+      "size": 44,
+      "maxWidth": 260,
+      "x": 52,
+      "y": "bottom-H*0.1",
+      "anchorX": 0,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1.12,
+      "stretch": 1,
+      "case": "lower",
+      "color": "main",
+      "shadow": 0.5,
+      "shadowBlur": 26
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.28
+    }
+  ]
+}
