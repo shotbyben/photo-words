@@ -14,6 +14,7 @@ Needs Photoshop 2025 (26.0) or later.
 
 1. Install the fonts in `photo-words-fonts.zip`.
 2. Double-click `photo-words.ccx`. Creative Cloud warns that the plugin is not from its marketplace; choose Install.
+3. To update, first remove the old version in Creative Cloud (this clears the panel's saved settings), then install the new one. Photoshop loads only one copy, and an old one blocks the new one.
 3. Restart Photoshop, open a photo, and choose Plugins > Photo Words.
 
 A RAW file opens through Camera Raw first. From Lightroom, use Edit in Photoshop.
