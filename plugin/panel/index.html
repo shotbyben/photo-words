@@ -8,14 +8,8 @@
 </main>
 <section id="editor" hidden>
   <header><button id="back"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>Designs</button><b id="name"></b><button id="reset">Start over</button></header>
-  <div id="stage"><div id="pic"><canvas id="cv"></canvas><i id="sel" hidden></i></div></div>
-  <div id="tabs" role="tablist"><button role="tab" data-tab="words">Words</button><button role="tab" data-tab="parts">Parts</button><button role="tab" data-tab="colors">Colors</button><button role="tab" data-tab="photo">Photo</button></div>
-  <div id="body">
-    <div id="t-words"></div>
-    <div id="t-parts" hidden></div>
-    <div id="t-colors" hidden></div>
-    <div id="t-photo" hidden></div>
-  </div>
+  <div id="stage"><div id="pic"><canvas id="cv"></canvas><i id="sel" hidden></i><i id="cur" hidden></i><textarea id="type" aria-label="The words of this part" spellcheck="false" hidden></textarea></div></div>
+  <div id="body"></div>
   <footer>
     <p id="fonts" hidden></p>
     <div class="row"><button id="place" class="main">Place on photo</button><button id="remove" hidden>Remove</button></div>

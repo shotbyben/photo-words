@@ -10,12 +10,16 @@ A free Photoshop panel that puts designed words on a photo. It has 29 designs. Y
 
 Needs Photoshop 2025 (26.0) or later.
 
+## Use
+
+Choose a design, tap a word on the picture and type. Drag words to move them. With nothing selected, the panel shows color sets (some made from the photo), "Big words behind the person" (uses Photoshop's Select Subject and one mask, so the photo layer isn't changed) and the other looks.
+
 ## Install
 
 1. Install the fonts in `photo-words-fonts.zip`.
 2. Double-click `photo-words.ccx`. Creative Cloud warns that the plugin is not from its marketplace; choose Install.
-3. To update, first remove the old version in Creative Cloud (this clears the panel's saved settings), then install the new one. Photoshop loads only one copy, and an old one blocks the new one.
 3. Restart Photoshop, open a photo, and choose Plugins > Photo Words.
+4. To update, first remove the old version in Creative Cloud (this clears the panel's saved settings), then install the new one. Photoshop loads only one copy, and an old one blocks the new one.
 
 A RAW file opens through Camera Raw first. From Lightroom, use Edit in Photoshop.
 

@@ -115,7 +115,8 @@ class Page {
   }
   /* framed designs: the paper grows around the photo, so the photo is never cut or shrunk */
   solve(r) { let a = 300, b = 6000; for (let i = 0; i < 60; i++) { this.H = (a + b) / 2; const [, , w, h] = this.nums(this.photoLayer.frame); if (h / w < r) a = this.H; else b = this.H; } return this.H; }
-  adjusted(l) { const a = this.st.adjust?.[l.id]; if (!a) return l; const o = { ...l }; for (const [k, v] of Object.entries(a)) if (!['size', 'dx', 'dy'].includes(k) && v != null) o[k] = v; return o; }
+  adjusted(l) {
+    const a = this.st.adjust?.[l.id], m = this.st.lift?.[l.id]; if (!a && !m) return l; const o = { ...l }; if (m) for (const k of l.type === 'warp' ? ['top', 'bottom'] : ['y']) o[k] = `(${l[k]})+${m}`; if (!a) return o; for (const [k, v] of Object.entries(a)) if (!['size', 'dx', 'dy'].includes(k) && v != null) o[k] = v; return o; }
   look(n) {
     const v = this.loop?.[n]; if (v !== undefined) return v; if (this.vars.has(n)) return this.vars.get(n)(this.env);
     if (n === 'H') return this.H; if (n === 'pi') return Math.PI; const m = this.H > 1500 ? 150 : Math.min(62, this.H * .07); if (n === 'top') return m; if (n === 'bottom') return this.H - m;
@@ -260,7 +261,7 @@ function paint(cv, page) {
   if (p) c.drawImage(p, ...f); else { c.fillStyle = '#8c8477'; c.fillRect(...f); }
   for (const e of page.out) {
     c.save(); if (e.opacity != null) c.globalAlpha = e.opacity;
-    const worn = e.wear && canvas(cv.width, cv.height), main = c; if (worn) { c = worn.getContext('2d'); set(c); }
+    const cut = e.behind && page.st.subject, worn = (e.wear || cut) && canvas(cv.width, cv.height), main = c; if (worn) { c = worn.getContext('2d'); set(c); }
     if (e.kind === 'text') text(c, e, k);
     else if (e.kind === 'shape') { if (e.blend) c.globalCompositeOperation = MODE[e.blend]; c.lineCap = c.lineJoin = 'round'; if (e.fill) for (const q of e.parts) { c.fillStyle = e.fill; c.beginPath(); trace(c, q); c.fill('evenodd'); } else { c.strokeStyle = e.stroke; c.lineWidth = e.width; c.beginPath(); for (const q of e.parts) trace(c, q); c.stroke(); } }
     else if (e.kind === 'tone') { c.globalCompositeOperation = MODE[e.blend]; c.fillStyle = e.color; c.fillRect(...f); }
@@ -268,7 +269,7 @@ function paint(cv, page) {
     else if (e.kind === 'glow') { const g = c.createRadialGradient(e.x, e.y, e.inner, e.x, e.y, e.outer); g.addColorStop(0, rgba(e.color, e.strength)); g.addColorStop(1, rgba(e.color, 0)); c.fillStyle = g; c.fillRect(...F); }
     else if (e.kind === 'grain') { c.setTransform(1, 0, 0, 1, 0, 0); const s = Math.max(.6, k * .9); c.globalCompositeOperation = 'overlay'; c.globalAlpha = e.strength; c.scale(s, s); c.fillStyle = c.createPattern(noise(), 'repeat'); c.fillRect(0, 0, cv.width / s, cv.height / s); }
     else if (e.kind === 'blur') { const [x, y, w, h] = e.rect, a = canvas(w / e.amount * 2, h / e.amount * 2), q = a.getContext('2d'), mid = canvas(w * k / 3, h * k / 3), m = mid.getContext('2d'); q.imageSmoothingQuality = m.imageSmoothingQuality = 'high'; m.drawImage(cv, (x - F[0]) * k, (y - F[1]) * k, w * k, h * k, 0, 0, mid.width, mid.height); q.drawImage(mid, 0, 0, a.width, a.height); m.drawImage(a, 0, 0, mid.width, mid.height); m.globalAlpha = .5; for (const d of [[-4, 0], [4, 0], [0, -4], [0, 4]]) m.drawImage(a, d[0] * k, d[1] * k, mid.width, mid.height); c.beginPath(); c.rect(x, y, w, h); if (e.except) c.rect(...e.except); c.clip('evenodd'); c.drawImage(mid, x, y, w, h); }
-    if (worn) { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = e.wear; c.fillStyle = c.createPattern(specks(), 'repeat'); c.scale(.8, .8); c.fillRect(F[0] * 1.25, F[1] * 1.25, F[2] * 1.25, F[3] * 1.25); c = main; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(worn, 0, 0); }
+    if (worn) { set(c); c.globalCompositeOperation = 'destination-out'; if (cut) { c.globalAlpha = 1; c.drawImage(cut, ...f); } if (e.wear) { c.globalAlpha = e.wear; c.fillStyle = c.createPattern(specks(), 'repeat'); c.scale(.8, .8); c.fillRect(F[0] * 1.25, F[1] * 1.25, F[2] * 1.25, F[3] * 1.25); } c = main; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(worn, 0, 0); }
     c.restore();
   }
 }
@@ -285,14 +286,73 @@ const tone = ([r, g, b]) => { const f = v => (v / 255) ** 2.2, y = .2126 * f(r) 
 /* the design's own colors when they can be read on this photo, otherwise its set that reads best */
 function bestPalette(design, st) { if (!st.photo || design.layers.some(l => l.id === 'paper')) return 0; const s = design.palettes.map(colors => contrast(design, { ...st, colors })), top = Math.max(...s); return s[0] >= .2 ? 0 : s.indexOf(top); }
 /* gives the page: boxes (for touching), out (every element), full (the whole picture), frame (the photo), H */
-function layout(design, st) {
+function layout(design, st) { return depth(readableLayout(design, st)); }
+function readableLayout(design, st) {
   const p = new Page(design, st).run(); if (!st.readable || p.framed || !st.photo) return p;
   /* words that would vanish in the photo turn cream or ink; parts in the same style change together */
   const sets = {}, swap = {}; for (const l of p.layers) if (p.boxes[l.id] && ['text', 'paragraph', 'mixed', 'warp'].includes(l.type)) (sets[[l.font, l.size, l.color]] ??= []).push(l);
   for (const set of Object.values(sets)) { const low = hex => Math.min(...set.map(l => p.under(p.boxes[l.id], hex))), now = low(p.color(set[0].color)), big = set.some(l => p.boxes[l.id].w * p.boxes[l.id].h > 30000); if (now >= (big ? .16 : .24) || (big && st.picked)) continue; const [c, v] = ['#f6eedd', '#17130f'].map(c => [c, low(c)]).sort((a, b) => b[1] - a[1])[0]; if (v > now + .08) for (const l of set) swap[l.id] = c; }
   return Object.keys(swap).length ? new Page(design, { ...st, swap }).run() : p;
 }
+/* ---------- words behind the subject ----------
+   st.subject: a canvas as wide as the photo, opaque where the person or thing is. Big words go behind it, together with drawings
+   in the same group, unless so much of a word would be covered that it can't be read. A part's own setting (depth) wins. */
+const covers = new WeakMap();
+function hidden(page, b) {
+  const s = page.st.subject; let t = covers.get(s); if (!t) { const w = 160, c = canvas(w, Math.max(1, w * page.st.ratio)), q = c.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(s, 0, 0, c.width, c.height); t = { w: c.width, h: c.height, d: q.getImageData(0, 0, c.width, c.height).data }; covers.set(s, t); }
+  const f = page.frame; let sum = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) { const x = ((b.x + (i + .5) / 6 * b.w - f[0]) / f[2] * t.w) | 0, y = ((b.y + (j + .5) / 9 * b.h - f[1]) / f[3] * t.h) | 0; if (x >= 0 && y >= 0 && x < t.w && y < t.h) sum += t.d[(y * t.w + x) * 4 + 3]; } return sum / 54 / 255;
+}
+/* how much of each letter the subject would cover */
+function lettersHidden(page, id) { const s = stops(page, id), out = []; for (let i = 0; i < s.length - 1; i++) if (!s[i].end) { const q = s[i], z = s[i + 1]; out.push(hidden(page, { x: Math.min(q.x, z.x), y: q.y - q.h * .4, w: Math.abs(z.x - q.x) || 1, h: q.h * .8 })); } return out; }
+const isBig = (p, l) => ['text', 'mixed', 'warp'].includes(l.type) && p.out.some(e => e.id === l.id && (e.letters || (e.kind === 'text' && e.ink.h / Math.max(1, e.rows.length) > 58)));
+/* one letter in five or more may be mostly covered, never completely */
+const readsWell = a => a.filter(v => v > .55).length <= Math.max(a.length >= 5 ? 1 : 0, a.length * .13) && Math.max(0, ...a) < .82 && a.reduce((x, y) => x + y, 0) / (a.length || 1) < .34;
+function depth(p) {
+  p.behind = {}; if (!p.st.subject) return p;
+  for (const l of p.layers) { const own = l.depth; if (!p.boxes[l.id] || own === 'front' || (own !== 'behind' && !(isBig(p, l) && readsWell(lettersHidden(p, l.id))))) continue; p.behind[l.id] = true; if (l.group) for (const q of p.layers) if (q.group === l.group && q.type === 'drawing') p.behind[q.id] = true; }
+  for (const e of p.out) if (p.behind[e.id]) e.behind = true; return p;
+}
+/* the height where the subject begins, under the width of a word */
+function headOf(p, b) { const f = p.frame; for (let i = 0; i < 90; i++) { const y = f[1] + f[3] * i / 90; if (hidden(p, { x: b.x + b.w * .08, y, w: b.w * .84, h: f[3] / 90 }) > .05) return y; } return null; }
+/* How far to move words up or down for this subject: the big word to where the head stands in front of it, and small lines
+   away from the body. Gives {part: distance}. Parts that were moved by hand stay where they are. */
+function bestLift(design, st) {
+  const big = design.layers.find(l => l.id === 'big'), out = {}, by = id => st.adjust?.[id]?.dy, make = lift => new Page(design, { ...st, readable: false, lift }).run(); if (!st.subject || design.layers.some(l => l.id === 'paper')) return out; const first = make({}), H = first.H, hit = (b, q, g = 0) => Math.min(b.x + b.w, q.x + q.w) - Math.max(b.x, q.x) > -g && Math.min(b.y + b.h, q.y + q.h) - Math.max(b.y, q.y) > -g;
+  if (big && !big.group && !design.fixed && !by('big') && first.boxes.big && isBig(first, first.byId.big)) {
+    const head = headOf(first, first.boxes.big); let top = -1e9; if (head != null) for (let i = -20; i <= 20; i++) {
+      const lift = Math.round(i * .018 * H), p = make({ big: lift }), b = p.boxes.big, m = H * .035; if (i && (b.y < m || b.y + b.h > H - m)) continue; const a = lettersHidden(p, 'big'), mean = a.reduce((x, y) => x + y, 0) / (a.length || 1), u = (head - b.y) / b.h; let v = -Math.abs(i) * .02;
+      if (readsWell(a)) v += mean > .015 ? Math.min(1, mean / .08) : 0; else v -= 4; if (head > H * .06) v -= Math.min(1, Math.max(0, -.05 - u, u - .8)) * .9; v += Math.min(.3, Math.max(p.under(b, p.color(p.byId.big.color)) + .05, p.under(b, '#f6eedd'), p.under(b, '#17130f'))) * 2.2;
+      for (const l of p.layers) { const q = p.boxes[l.id]; if (!q || l.id === 'big' || !l.field || isBig(p, l)) continue; if (hit(b, q)) v -= .8; if (q.y + q.h > H - 10 || q.y < 10) v -= 1; v -= hidden(p, q) * .7; }
+      if (v > top) { top = v; if (lift) out.big = lift; else delete out.big; }
+    }
+  }
+  const p = make(out); for (const l of p.layers) { const b = p.boxes[l.id]; if (l.type !== 'text' || !l.field || !b || l.rotation || l.group || by(l.id) || isBig(p, l) || /[a-z]\.[a-z]/i.test(l.y) || hidden(p, b) < .04) continue;
+    for (let i = 1; i <= 24; i++) { const d = [i, -i].map(k => k * H * .014).find(d => { const q = { ...b, y: b.y + d }; return q.y > H * .04 && q.y + q.h < H * .96 && hidden(p, q) < .01 && !Object.entries(p.boxes).some(([id, z]) => id !== l.id && z.w && p.byId[id].type !== 'fill' && hit(q, z, 14)); }); if (d) { out[l.id] = Math.round(d); break; } } }
+  return out;
+}
+
+/* ---------- typing on the picture ----------
+   Every place the cursor can stand in a part: after n letters (spaces don't count). Gives {x, y, h, angle, n} in design units. */
+function stops(page, id) {
+  const out = []; let n = 0; for (const e of page.out) { if (e.id !== id) continue;
+    if (e.kind === 'text') { const b = e.box, a = (e.rotation || 0) * Math.PI / 180, C = Math.cos(a), S = Math.sin(a), put = (r, x, z, n, end) => { const h = z * e.stretch * .95, X = r.x + x * z - b.w / 2, Y = r.y - h * .36 - b.h / 2; out.push({ n, end, h, angle: e.rotation || 0, x: b.x + b.w / 2 + X * C - Y * S, y: b.y + b.h / 2 + X * S + Y * C }); };
+      for (const r of e.rows) { const s = r.a.runs.map(q => q[0]).join(''), z = e.size * (r.k || 1), f = r.font || e.font; M.font = css(f); M.textAlign = 'left'; M.direction = r.a.rtl ? 'rtl' : 'ltr'; const W = M.measureText(s).width / EM, spaced = r.a.runs.length > 1, ch = [...s]; let at = 0;
+        ch.forEach((c, i) => { const x = spaced ? r.a.runs[i][1] : M.measureText(s.slice(0, at)).width / EM; if (i === 0 || c.trim()) put(r, r.a.rtl ? W - x : x, z, n); at += c.length; if (c.trim()) n++; if (i === ch.length - 1 || ch[i + 1] === ' ') { const x1 = spaced ? r.a.runs[i][1] + M.measureText(c).width / EM : M.measureText(s.slice(0, at)).width / EM; put(r, r.a.rtl ? W - x1 : x1, z, n, true); } }); } }
+    else if (e.letters) for (const g of e.parts) { let x = 1e9, y = 1e9, r = -1e9, d = -1e9; for (const s of g) for (let i = 1; i < s.length; i += 2) { x = Math.min(x, s[i]); r = Math.max(r, s[i]); y = Math.min(y, s[i + 1]); d = Math.max(d, s[i + 1]); } const o = { h: d - y, angle: 0, y: (y + d) / 2 }; out.push({ ...o, n, x }); n++; out.push({ ...o, n, end: true, x: r }); }
+  } return out;
+}
+
+/* ---------- color sets made from the photo's own colors ---------- */
+const lch = h => { const f = v => { v /= 255; return v > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92; }, [r, g, b] = rgb(h).map(f), l = Math.cbrt(.4122 * r + .5363 * g + .0815 * b), m = Math.cbrt(.2119 * r + .6807 * g + .1074 * b), s = Math.cbrt(.0883 * r + .2817 * g + .6300 * b), A = 1.978 * l - 2.4286 * m + .4506 * s, B = .0259 * l + .7828 * m - .8087 * s; return [.2105 * l + .7936 * m - .0041 * s, Math.hypot(A, B), Math.atan2(B, A)]; };
+function hexOf(L, C, h) { for (; ; C *= .94) { const A = C * Math.cos(h), B = C * Math.sin(h), l = (L + .3963 * A + .2158 * B) ** 3, m = (L - .1056 * A - .0639 * B) ** 3, s = (L - .0895 * A - 1.2915 * B) ** 3, c = [4.0767 * l - 3.3077 * m + .2310 * s, -1.2684 * l + 2.6098 * m - .3413 * s, -.0042 * l - .7034 * m + 1.7076 * s]; if (C < .004 || c.every(v => v > -.002 && v < 1.002)) return '#' + c.map(v => { v = Math.min(1, Math.max(0, v)); return Math.round(255 * (v > .0031 ? 1.055 * v ** (1 / 2.4) - .055 : 12.92 * v)).toString(16).padStart(2, '0'); }).join(''); } }
+const taken = new WeakMap();
+function photoPalettes(p, keys) {
+  if (!p) return []; let a = taken.get(p);
+  if (!a) { const c = canvas(48, 48).getContext('2d', { willReadFrequently: true }); c.drawImage(p, 0, 0, 48, 48); const d = c.getImageData(0, 0, 48, 48).data, bins = Array.from({ length: 24 }, () => [0, 0, 0]); let W = 0; for (let i = 0; i < d.length; i += 4) { const [L, C, h] = lch('#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')); if (C < .03 || L < .15) continue; const w = C ** 1.5, b = bins[Math.floor(((h + Math.PI) / (2 * Math.PI)) * 24) % 24]; b[0] += w; b[1] += w * Math.cos(h); b[2] += w * Math.sin(h); W += w; } const q = bins.map(b => [b[0], Math.atan2(b[2], b[1])]).sort((x, y) => y[0] - x[0]), far = q.find(x => x[0] > W * .06 && Math.cos(x[1] - q[0][1]) < .5); a = W < 1 ? [] : [q[0][1], far ? far[1] : q[0][1]]; taken.set(p, a); }
+  if (!a.length) return []; const [h, g] = a, mk = (main, second, paper) => Object.fromEntries(keys.map(k => [k, { main, second, paper, ink: hexOf(.24, .04, h), strip: second, light: hexOf(.88, .12, h), dark: hexOf(.25, .07, g) }[k] || main]));
+  return [mk(hexOf(.95, .03, h), hexOf(.82, .16, g), hexOf(.3, .05, h)), mk(hexOf(.83, .17, h), hexOf(.95, .03, h), hexOf(.27, .04, g)), mk(hexOf(.34, .1, h), hexOf(.62, .19, g), hexOf(.93, .03, h))];
+}
 function render(cv, design, st) { const p = layout(design, st); paint(cv, p); return p; }
 const fontInfo = id => { const f = FONT[id]; return { font: f.postScript, hebrew: FONT[f.he].postScript }; };
-root.PW = { init, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, canvas, fonts: () => Object.values(FONT) };
+root.PW = { init, bestLift, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, photoPalettes, stops, canvas, fonts: () => Object.values(FONT) };
 })(window);

@@ -22,6 +22,7 @@ const DO = {
   refresh: photo,
   async keep({ state }) { const f = await (await fs.getDataFolder()).createFile(STATE, { overwrite: true }); await f.write(JSON.stringify(state)); },
   place: m => work('place', () => place.apply(app.activeDocument, m)),
+  subject: () => work('subject', async () => ({ subject: await place.subject(app.activeDocument) })),
   remove: () => work('remove', () => place.remove(app.activeDocument)),
   export: m => work('export', () => place.save(app.activeDocument, m.format)),
 };

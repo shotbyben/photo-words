@@ -1,6 +1,7 @@
 {
   "id": "badge",
   "name": "Name and oval",
+  "fixed": true,
   "fields": [
     {"id":"line","label":"Two short lines","sample":"what are we drinking today?\nwhatever is cold"},
     {"id":"big","label":"Name","sample":"Barraca"},

@@ -30,6 +30,21 @@ async function snapshot(doc) {
   }, { commandName: 'Look at the photo' });
 }
 
+/* ---------- the person or thing in the photo ---------- */
+const CH = 'Photo Words subject', SEL = { _ref: 'channel', _property: 'selection' };
+const pick = () => run({ _obj: 'autoCutout', sampleAllLayers: true }), drop = () => run({ _obj: 'set', _target: [SEL], to: en('ordinal', 'none') }).catch(() => {});
+function b64(u) { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', o = []; for (let i = 0; i < u.length; i += 3) { const n = (u[i] << 16) | ((u[i + 1] || 0) << 8) | (u[i + 2] || 0); o.push(A[n >> 18] + A[(n >> 12) & 63] + (i + 1 < u.length ? A[(n >> 6) & 63] : '=') + (i + 2 < u.length ? A[n & 63] : '=')); } return o.join(''); }
+/* Photoshop's own Select Subject, as a small gray picture for the panel; the document is put back as it was */
+async function subject(doc) {
+  return core.executeAsModal(async ctx => {
+    const old = await find(doc), h = await ctx.hostControl.suspendHistory({ documentID: doc.id, name: 'Find the subject' });
+    try {
+      if (old) old.layer.visible = false; const r = old ? old.meta.photo : [0, 0, doc.width, doc.height], w = Math.min(1100, r[2]), H = Math.round(w * r[3] / r[2]); await pick();
+      const got = await imaging.getSelection({ documentID: doc.id, sourceBounds: { left: r[0], top: r[1], right: r[0] + r[2], bottom: r[1] + r[3] }, targetSize: { width: w, height: H } }), im = got.imageData, d = await im.getData({ chunky: false }), out = { doc: doc.id, width: im.width, height: im.height, data: b64(d.BYTES_PER_ELEMENT === 1 ? d : Uint8Array.from(d, v => (d.BYTES_PER_ELEMENT === 2 ? v / 128.5 : v * 255))) }; im.dispose(); return out;
+    } finally { await ctx.hostControl.resumeHistory(h, false); }
+  }, { commandName: 'Find the subject' });
+}
+
 /* ---------- canvas ---------- */
 const canvas = (w, h, x, y) => run({ _obj: 'canvasSize', width: px(w), height: px(h), horizontal: en('horizontalLocation', x), vertical: en('verticalLocation', y), canvasExtensionColorType: en('canvasExtensionColorType', 'white') });
 /* paper around the photo: the canvas grows, the photo keeps every pixel */
@@ -109,10 +124,13 @@ async function element(doc, e, k, O) {
 async function apply(doc, m) {
   if (!doc) throw Error('Open a photo in Photoshop first.'); if (doc.mode === constants.DocumentMode.BITMAP || doc.mode === constants.DocumentMode.INDEXEDCOLOR) throw Error('Change the picture to RGB first (Image > Mode).');
   return modal('Photo Words: ' + m.name, async ctx => {
-    await clear(doc); const w = doc.width, h = doc.height, k = w / m.frame[2], pad = [m.frame[0] - m.full[0], m.frame[1] - m.full[1], m.full[0] + m.full[2] - m.frame[0] - m.frame[2], m.full[1] + m.full[3] - m.frame[1] - m.frame[3]].map(v => Math.max(0, Math.round(v * k))); await grow(doc, pad);
+    await clear(doc); const w = doc.width, h = doc.height, k = w / m.frame[2], pad = [m.frame[0] - m.full[0], m.frame[1] - m.full[1], m.full[0] + m.full[2] - m.frame[0] - m.frame[2], m.full[1] + m.full[3] - m.frame[1] - m.frame[3]].map(v => Math.max(0, Math.round(v * k))); const deep = m.elements.some(e => e.behind); if (deep) { await pick(); await run({ _obj: 'duplicate', _target: [SEL], name: CH }); await drop(); } await grow(doc, pad);
     const off = [pad[0] / k - m.frame[0], pad[1] / k - m.frame[1]], move = e => { const q = { ...e }, S = (o, f = ['x', 'y']) => { const r = { ...o }; r[f[0]] += off[0]; r[f[1]] += off[1]; return r; }; if (q.box) q.box = S(q.box); if (q.ink) q.ink = S(q.ink); if (q.rect) q.rect = [q.rect[0] + off[0], q.rect[1] + off[1], q.rect[2], q.rect[3]]; if (q.except) q.except = [q.except[0] + off[0], q.except[1] + off[1], q.except[2], q.except[3]]; if (q.from != null) { q.from += off[1]; q.to += off[1]; } if (q.inner != null) { q.x += off[0]; q.y += off[1]; } if (q.kind === 'shape') q.parts = q.parts.map(p => p.map(s => s.map((v, i) => (i ? v + off[(i + 1) % 2] : v)))); return q; };
-    const top = doc.layers[0]; doc.activeLayers.forEach(l => { l.selected = false; }); top.selected = true; const made = [], problems = [];
-    for (let i = 0; i < m.elements.length; i++) { const e = m.elements[i]; ctx.reportProgress({ value: i / m.elements.length, commandName: 'Placing ' + e.name }); try { const l = await element(doc, move(e), k, off); if (made.length) { try { await l.move(made[made.length - 1], constants.ElementPlacement.PLACEBEFORE); } catch (x) { console.warn('order', e.name, x); } } made.push(l); } catch (x) { console.error(e.name, x); problems.push(e.name + ': ' + (x.message || x)); } }
+    const top = doc.layers[0]; doc.activeLayers.forEach(l => { l.selected = false; }); top.selected = true; const made = [], back = [], problems = [];
+    for (let i = 0; i < m.elements.length; i++) { const e = m.elements[i]; ctx.reportProgress({ value: i / m.elements.length, commandName: 'Placing ' + e.name }); try { const l = await element(doc, move(e), k, off); if (made.length) { try { await l.move(made[made.length - 1], constants.ElementPlacement.PLACEBEFORE); } catch (x) { console.warn('order', e.name, x); } } made.push(l); if (e.behind) back.push(l); } catch (x) { console.error(e.name, x); problems.push(e.name + ': ' + (x.message || x)); } }
+    if (deep) try { // the words that go behind the subject share one mask, on their own group
+      if (back.length) { const at = made.indexOf(back[0]), g = await doc.createLayerGroup({ name: 'Behind the subject', fromLayers: back }); made.splice(0, made.length, ...made.filter(l => !back.includes(l))); made.splice(at, 0, g); g.selected = true; await run({ _obj: 'select', _target: [{ _ref: 'layer', _id: g.id }], makeVisible: false }, { _obj: 'set', _target: [SEL], to: { _ref: 'channel', _name: CH } }, { _obj: 'make', new: { _class: 'channel' }, at: { _ref: 'channel', _enum: 'channel', _value: 'mask' }, using: en('userMaskEnabled', 'hideSelection') }); }
+    } catch (x) { console.error(x); problems.push('Words behind the subject: ' + (x.message || x)); } finally { await drop(); await run({ _obj: 'delete', _target: [{ _ref: 'channel', _name: CH }] }).catch(() => {}); }
     if (!made.length) throw Error('Nothing could be placed. ' + problems.join('; ')); const g = await doc.createLayerGroup({ name: 'Words: ' + m.name, fromLayers: made }); await mark(g.id, { photo: [pad[0], pad[1], w, h], state: m.state }); return { problems };
   });
 }
@@ -126,4 +144,4 @@ async function save(doc, format) {
   if (!doc) throw Error('Open a photo in Photoshop first.'); const base = doc.title.replace(/\.[^.]+$/, '') + '-words', ext = { tif: 'tif', png: 'png', jpg: 'jpg' }[format]; const file = await storage.localFileSystem.getFileForSaving(`${base}.${ext}`, { types: [ext] }); if (!file) return { cancelled: true };
   await write(doc, file, ext); return { file: file.name };
 }
-module.exports = { snapshot, apply, remove, save, find, lab, component };
+module.exports = { snapshot, subject, apply, remove, save, find, lab, component };

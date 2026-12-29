@@ -1,13 +1,12 @@
-/* The panel: pick a design, type, adjust every part, place. */
+/* The panel: pick a design, tap a word on the picture and type, adjust every part, place. */
 'use strict';
 {
 const $ = id => document.getElementById(id), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
 const D = window.PW_DATA.designs, host = window.uxpHost, tell = m => (host ? host.postMessage(m) : window.PW_TEST?.(m));
 const SHARED = ['big', 'two', 'line'], AREA = { '': 'Whole photo', '1.25': '4:5', '1.0': 'Square', '1.7778': '9:16' };
-const FIRST = { id: '', shared: {}, own: {}, adjust: {}, palette: {}, colors: {}, effects: false, shadows: false, readable: true, area: '', tab: 'words' };
-let S = structuredClone(FIRST), photo = null, size = null, page = null, sel = null, have = null, placed = false, docId = null;
+const FIRST = { id: '', shared: {}, own: {}, adjust: {}, palette: {}, colors: {}, effects: false, shadows: false, readable: true, behind: false, area: '' };
+let S = structuredClone(FIRST), subject = null, finding = false, photo = null, size = null, page = null, sel = null, have = null, placed = false, docId = null;
 const design = id => D.find(d => d.id === id), best = new Map();
-const EYE = '<svg viewBox="0 0 20 14" width="18" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 7c2.5-4 5.500-6 9-6s6.500 2 9 6c-2.500 4-5.500 6-9 6S3.500 11 1 7Z"/><circle cx="10" cy="7" r="2.600"/></svg>';
 let sayT; const say = (t, ms = 5000) => { $('say').textContent = t; $('say').hidden = !t; clearTimeout(sayT); if (t && ms) sayT = setTimeout(() => ($('say').hidden = true), ms); };
 let keepT; const keep = () => { clearTimeout(keepT); keepT = setTimeout(() => tell({ type: 'keep', state: S }), 600); };
 
@@ -16,18 +15,25 @@ const word = (d, f) => S.own[d.id]?.[f.id] ?? (SHARED.includes(f.id) ? S.shared[
 const ratio = () => (size ? size.height / size.width : 1.25);
 function area() { const r = +S.area; if (!r) return null; const p = ratio(); return r < p ? { x: 0, y: (1 - r / p) / 2, w: 1, h: r / p } : { x: (1 - p / r) / 2, y: 0, w: p / r, h: 1 }; }
 function settings(d) {
-  const st = { photo, ratio: ratio(), words: Object.fromEntries(d.fields.map(f => [f.id, word(d, f)])), adjust: S.adjust[d.id] || {}, effects: S.effects, shadows: S.shadows, readable: S.readable, area: area() };
-  let i = S.palette[d.id]; if (i == null) { const key = d.id + S.area; if (!best.has(key)) best.set(key, photo ? PW.bestPalette(d, st) : 0); i = best.get(key); } st.index = i; st.picked = S.palette[d.id] != null || !!S.colors[d.id]; st.colors = { ...d.palettes[i], ...S.colors[d.id] }; return st;
+  const st = { photo, subject: S.behind ? subject : null, ratio: ratio(), words: Object.fromEntries(d.fields.map(f => [f.id, word(d, f)])), adjust: S.adjust[d.id] || {}, effects: S.effects, shadows: S.shadows, readable: S.readable, area: area() };
+  const all = palettes(d), key = d.id + S.area; let i = S.palette[d.id]; if (i != null && !all[i]) i = null; st.picked = i != null || !!S.colors[d.id]; st.colors = { ...all[i ?? 0], ...S.colors[d.id] };
+  if (st.subject) { if (!best.has(key + ':lift')) best.set(key + ':lift', PW.bestLift(d, st)); st.lift = best.get(key + ':lift'); } if (i == null) { if (!best.has(key)) best.set(key, photo ? PW.bestPalette(d, st) : 0); i = best.get(key); } st.index = i; st.colors = { ...all[i], ...S.colors[d.id] }; return st;
 }
+/* the design's own color sets, then the ones made from the photo */
+const palettes = d => [...d.palettes, ...PW.photoPalettes(photo, Object.keys(d.palettes[0]))];
+/* the words of one part; some parts show only the first line of their text, or only the rest */
+const layer = id => design(S.id).layers.find(l => l.id === id), raw = l => { const t = word(design(S.id), field(l)), i = t.indexOf('\n'); return !l.take ? t : l.take === 'label' ? (i < 0 ? '' : t.slice(0, i)) : i < 0 ? t : t.slice(i + 1); }, field = l => design(S.id).fields.find(f => f.id === l.field);
+function write(l, v) { const f = l.field, t = word(design(S.id), field(l)), i = t.indexOf('\n'); if (l.take) v = l.take === 'label' ? v.replace(/\n/g, ' ') + '\n' + (i < 0 ? t : t.slice(i + 1)) : (i < 0 ? '' : t.slice(0, i)) + '\n' + v; if (SHARED.includes(f)) { S.shared[f] = v; if (S.own[S.id]) delete S.own[S.id][f]; } else (S.own[S.id] ??= {})[f] = v; draw(); keep(); }
 const adjust = (id, k, v) => { const d = (S.adjust[S.id] ??= {}), a = (d[id] ??= {}); if (v == null) delete a[k]; else a[k] = v; draw(); keep(); };
 
 /* ---------- main picture ---------- */
 let asked = false; function draw() { if (asked) return; asked = true; requestAnimationFrame(() => { asked = false; paint(); }); }
 function paint() {
-  const d = design(S.id); if (!d) return; page = PW.layout(d, settings(d)); const r = page.full[3] / page.full[2], s = $('stage'), w = Math.min(s.clientWidth, s.clientHeight / r), cv = $('cv'); $('pic').style.width = w + 'px'; $('pic').style.height = w * r + 'px';
+  const d = design(S.id); if (!d) return; page = PW.layout(d, settings(d)); const r = page.full[3] / page.full[2], s = $('stage'), w = Math.min(s.clientWidth - 16, (s.clientHeight - 16) / r), cv = $('cv'); $('pic').style.width = w + 'px'; $('pic').style.height = w * r + 'px';
   cv.width = Math.round(w * Math.min(2, devicePixelRatio || 1)); cv.height = Math.round(cv.width * r); PW.paint(cv, page); mark(); missing();
 }
-function mark() { const b = sel && page?.boxes[sel], i = $('sel'); i.hidden = !b; if (!b) return; const k = $('pic').clientWidth / page.full[2]; i.style.cssText = `left:${(b.x - page.full[0]) * k - 3}px;top:${(b.y - page.full[1]) * k - 3}px;width:${b.w * k + 6}px;height:${b.h * k + 6}px`; }
+let last = null; function mark() { let b = sel && page?.boxes[sel]; if (b && b.w) last = { id: sel, b }; else if (typing && last?.id === sel) b = { ...last.b, w: 0, x: last.b.x + last.b.w / 2 }; cursor(b); const i = $('sel'); i.classList.toggle('all', !!typing && T.selectionStart !== T.selectionEnd); i.hidden = !b; if (!b) return; const k = $('pic').clientWidth / page.full[2]; i.style.cssText = `left:${(b.x - page.full[0]) * k - 3}px;top:${(b.y - page.full[1]) * k - 3}px;width:${b.w * k + 6}px;height:${b.h * k + 6}px`; }
+const T = $('type'); let typing = null;
 const used = () => { const s = new Set(); for (const e of page.out) if (e.kind === 'text') for (const [t, f] of e.parts ? e.parts.map(p => [p.text, p.font]) : [[e.lines.join(' '), e.font]]) { const n = PW.fontInfo(f); if (/[\u0590-\u05FF]/.test(t)) s.add(n.hebrew); if (/[^\u0590-\u05FF\s]/.test(t)) s.add(n.font); } return [...s]; };
 function missing() { const m = have ? used().filter(f => !have.has(f)) : []; $('fonts').hidden = !m.length; if (m.length) $('fonts').textContent = `${m.length === 1 ? 'One font of this design is' : m.length + ' fonts of this design are'} not installed on this computer: ${m.join(', ')}. Install the Photo Words fonts, then restart Photoshop.`; return m; }
 
@@ -35,68 +41,91 @@ function missing() { const m = have ? used().filter(f => !have.has(f)) : []; $('
 let job = 0; async function thumbs() {
   const me = ++job; for (const d of D) { if (me !== job || $('gallery').hidden) return; const cv = $('grid').querySelector(`[data-id="${d.id}"] canvas`); try { const p = PW.layout(d, settings(d)); cv.width = 300; cv.height = Math.round(300 * p.full[3] / p.full[2]); PW.paint(cv, p); } catch (e) { console.error(d.id, e); } await new Promise(r => setTimeout(r, 0)); }
 }
-function home() { S.id = ''; sel = null; $('editor').hidden = true; $('gallery').hidden = false; $('info').textContent = size ? 'Every design on your photo. Choose one to change its words.' : 'Open a photo in Photoshop to see the designs on it.'; thumbs(); keep(); }
-function open(id) { S.id = id; sel = null; $('gallery').hidden = true; $('editor').hidden = false; fill(); draw(); keep(); }
+function home() { stop(); S.id = ''; sel = null; $('editor').hidden = true; $('gallery').hidden = false; $('info').textContent = size ? 'Every design on your photo. Choose one to start.' : 'Open a photo in Photoshop to see the designs on it.'; thumbs(); keep(); }
+function open(id) { stop(); S.id = id; sel = null; $('gallery').hidden = true; $('editor').hidden = false; fill(); draw(); keep(); }
 
 /* ---------- controls ---------- */
-const seg = (map, now, fn) => el('div', { className: 'seg' }, ...Object.entries(map).map(([k, l]) => { const b = el('button', { textContent: l, onclick: () => { [...b.parentNode.children].forEach(c => c.setAttribute('aria-pressed', c === b)); fn(k); } }); b.setAttribute('aria-pressed', k === String(now)); return b; }));
+const seg = (map, now, fn) => el('div', { className: 'seg' }, ...(Array.isArray(map) ? map : Object.entries(map)).map(([k, l]) => { const b = el('button', { textContent: l, onclick: () => { [...b.parentNode.children].forEach(c => c.setAttribute('aria-pressed', c === b)); fn(k); } }); b.setAttribute('aria-pressed', k === String(now)); return b; }));
 function slider(label, min, max, step, now, fn) { const r = el('input', { type: 'range', min, max, step, value: now, ariaLabel: label }), n = el('input', { type: 'number', step, value: now, ariaLabel: label }); r.oninput = () => { n.value = r.value; fn(+r.value); }; n.oninput = () => { if (n.value !== '' && isFinite(n.value)) { r.value = n.value; fn(+n.value); } }; return el('div', { className: 'line' }, el('span', { textContent: label }), r, n); }
 const pair = (label, ...k) => el('div', { className: 'line' }, el('span', { textContent: label }), el('div', { className: 'two' }, ...k));
 const color = (now, label, fn) => { const c = el('input', { type: 'color', value: now, ariaLabel: label }); c.oninput = () => fn(c.value); return c; };
 const round = (v, n = 2) => +(+v).toFixed(n);
-function tune(d, l) {
-  const A = S.adjust[d.id]?.[l.id] || {}, set = k => v => adjust(l.id, k, v), v = (k, f) => A[k] ?? l[k] ?? f, box = el('div', { className: 'tune' }), T = ['text', 'paragraph', 'mixed'].includes(l.type), words = T || ['warp', 'path', 'scatter', 'ticker'].includes(l.type), n = (k, ...x) => box.append(slider(...x));
-  if (words) { const s = el('select', { ariaLabel: 'Font' }); if (l.type === 'mixed') s.append(el('option', { value: '', textContent: 'Mixed, as designed' })); s.append(...PW.fonts().map(f => el('option', { value: f.id, textContent: f.name }))); s.value = v('font', ''); s.onchange = () => adjust(l.id, 'font', s.value || null); box.append(pair('Font', s)); }
-  if (l.type !== 'fill' && l.type !== 'photo') { box.append(slider('Size, %', 20, 300, 1, round((A.size || 1) * 100, 0), x => adjust(l.id, 'size', x / 100)), slider('Left, right', -1000, 1000, 1, round(A.dx || 0, 0), set('dx')), slider('Up, down', -1500, 1500, 1, round(A.dy || 0, 0), set('dy'))); }
-  if (T || l.type === 'warp' || l.type === 'path') { box.append(slider('Letter space', -.15, .6, .005, round(v('tracking', 0), 3), set('tracking')), slider('Turn, °', -180, 180, 1, v('rotation', 0), set('rotation'))); }
-  if (T) { if (l.type !== 'mixed') box.append(slider('Line space', .6, 2.5, .01, v('leading', 1), set('leading'))); if (l.type !== 'paragraph') box.append(slider('Letter height', .5, 2, .01, v('stretch', 1), set('stretch'))); box.append(slider('Outline', 0, .1, .002, v('outline', 0), set('outline'))); }
-  if (l.type === 'text') { const o = el('input', { type: 'checkbox', checked: !!v('outlineOnly', false) }); o.onchange = () => { const a = S.adjust[d.id]?.[l.id]; if (o.checked && !(a?.outline ?? l.outline)) adjust(l.id, 'outline', .02); adjust(l.id, 'outlineOnly', o.checked); }; box.append(pair('Outline only', o)); }
-  if (l.type === 'text' || l.type === 'paragraph') { box.append(pair('Lines to the', seg({ 0: 'Left', 0.5: 'Middle', 1: 'Right' }, v('align', l.anchorX ?? 0), x => adjust(l.id, 'align', +x)))); }
-  if (words) box.append(pair('Capitals', seg({ none: 'As typed', upper: 'ALL', lower: 'none' }, v('case', 'none'), set('case'))));
-  if (l.type === 'drawing') box.append(slider('Line width', .5, 30, .5, round(page?.num(v('width', 3)) || 3, 1), set('width')));
-  if (l.color && l.type !== 'swatches') { const c = page ? page.color(v('color')) : '#ffffff', p = color(c, 'Color of ' + l.name, set('color')), b = el('button', { textContent: 'As the design', onclick: () => { adjust(l.id, 'color', null); fill(); } }); box.append(pair('Color', p, b)); }
-  if (l.type !== 'photo') box.append(slider('Opacity, %', 0, 100, 1, round(v('opacity', 1) * 100, 0), x => adjust(l.id, 'opacity', x / 100)));
-  if (T) box.append(slider('Shadow', 0, 1, .05, A.shadow ?? (S.shadows ? l.shadow || 0 : 0), set('shadow')));
-  if (l.wear) box.append(slider('Worn print', 0, 1, .05, v('wear', 0), set('wear')));
-  if (['grain', 'shade', 'glow'].includes(l.type)) box.append(slider('Strength', 0, 1, .01, v('strength', 0), set('strength'))); if (l.type === 'blur') box.append(slider('Blur', 4, 90, 1, v('amount', 20), set('amount')));
-  box.append(el('div', { className: 'row' }, el('button', { textContent: 'Put this part back', onclick: () => { delete S.adjust[d.id]?.[l.id]; fill(); draw(); keep(); } }))); return box;
+const isWords = l => ['text', 'paragraph', 'mixed', 'warp', 'path', 'scatter', 'ticker'].includes(l.type), straight = l => ['text', 'paragraph', 'mixed'].includes(l.type);
+const button = (t, fn, p = {}) => el('button', { textContent: t, onclick: fn, ...p }), section = (t, ...k) => el('section', {}, el('h2', { textContent: t }), ...k);
+const swatch = (list, on, label, fn) => { const b = el('button', { ariaLabel: label, title: label, onclick: fn }, ...[...new Set(list)].map(c => { const s = el('i'); s.style.background = c; return s; })); b.setAttribute('aria-pressed', on); return b; };
+/* the word itself, shown in every font */
+function fontRow(l, A) {
+  const now = A.font ?? (l.type === 'mixed' ? '' : l.font), t = (raw(l).trim().split(/\s+/)[0] || field(l).label).slice(0, 9), heb = /[\u0590-\u05FF]/.test(t), box = el('div', { className: 'fonts' }), add = (id, name, face) => { const b = el('button', { title: name, onclick: () => { adjust(l.id, 'font', id === l.font ? null : id || null); [...box.children].forEach(c => c.setAttribute('aria-pressed', c === b)); } }, el('b', { textContent: t }), el('small', { textContent: name })); if (face) b.firstChild.style.fontFamily = face; b.setAttribute('aria-pressed', id === now); box.append(b); };
+  if (l.type === 'mixed') add('', 'As designed'); const own = PW.fonts().filter(f => f.id === l.font), rest = PW.fonts().filter(f => f.id !== l.font); for (const f of [...own, ...rest]) add(f.id, f.name, `"pw-${heb ? f.he : f.id}"`); setTimeout(() => { const on = box.querySelector('[aria-pressed=true]'); if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - 8; }); return box;
 }
-const isEffect = l => ['shade', 'glow', 'grain', 'blur'].includes(l.type) || l.effect;
-function parts(d) { $('t-parts').replaceChildren(...d.layers.filter(l => l.type !== 'photo' && l.id !== 'paper' && (S.effects || !isEffect(l))).map(l => {
-  const off = !!S.adjust[d.id]?.[l.id]?.hidden, eye = el('button', { className: 'eye', innerHTML: EYE, ariaLabel: (off ? 'Show ' : 'Hide ') + l.name, onclick: () => { adjust(l.id, 'hidden', off ? null : true); parts(d); } }), open = el('button', { className: 'open', textContent: l.name, onclick: () => { sel = sel === l.id ? null : l.id; parts(d); mark(); } }); open.setAttribute('aria-expanded', sel === l.id); const p = el('div', { className: 'part' + (off ? ' off' : '') }, el('div', { className: 'top' }, open, eye)); p.dataset.id = l.id; if (sel === l.id) p.append(tune(d, l)); return p; })); }
-const ROLE = { main: 'Main', second: 'Second', paper: 'Paper', ink: 'Small print', strip: 'Strip', light: 'Light tone', dark: 'Dark tone' };
-function colors(d) {
-  const st = settings(d), again = () => { colors(d); draw(); keep(); };
-  $('t-colors').replaceChildren(el('div', { className: 'pals' }, ...d.palettes.map((p, i) => { const b = el('button', { ariaLabel: 'Color set ' + (i + 1), onclick: () => { S.palette[d.id] = i; delete S.colors[d.id]; again(); } }, ...[...new Set(Object.values(p))].map(c => { const s = el('i'); s.style.background = c; return s; })); b.setAttribute('aria-pressed', i === st.index && !S.colors[d.id]); return b; })),
-    ...Object.keys(d.palettes[0]).map(k => { const p = el('div', { className: 'field' }, pair(ROLE[k], color(st.colors[k], ROLE[k], c => { (S.colors[d.id] ??= {})[k] = c; draw(); keep(); }))); return p; }),
-    check('Keep small words readable', 'Words that would vanish in the photo turn cream or black.', 'readable'));
+/* everything about the part that is selected */
+function partPanel(d, l) {
+  const A = S.adjust[d.id]?.[l.id] || {}, set = k => v => adjust(l.id, k, v), v = (k, f) => A[k] ?? l[k] ?? f, T = straight(l), words = isWords(l), out = [], more = el('details', { open: moreOpen }, el('summary', { textContent: 'Fine tune' })); more.ontoggle = () => { moreOpen = more.open; };
+  out.push(el('div', { className: 'who' }, el('b', { textContent: l.name }), button(A.hidden ? 'Show' : 'Hide', () => { adjust(l.id, 'hidden', A.hidden ? null : true); fill(); }), button('Reset', () => { delete S.adjust[d.id]?.[l.id]; fill(); draw(); keep(); }), button('Done', () => pickPart(null))));
+  if (words) out.push(fontRow(l, A)); const size = slider('Size, %', 20, 300, 1, round((A.size || 1) * 100, 0), x => adjust(l.id, 'size', x / 100)); if (l.type !== 'fill') out.push(size);
+  if (l.color && l.type !== 'swatches') { const now = page ? page.color(v('color')) : '#ffffff', c = color(now, 'Any color', x => adjust(l.id, 'color', x)), list = [...new Set([...palettes(d).flatMap(p => Object.values(p)), '#ffffff', '#17130f'])].slice(0, 12); out.push(el('div', { className: 'pals' }, ...list.map(x => swatch([x], A.color === x, x, () => { adjust(l.id, 'color', x); fill(); })), c)); }
+  if (l.type === 'text' || l.type === 'paragraph') out.push(pair('Lines to the', seg([['0', 'Left'], ['0.5', 'Middle'], ['1', 'Right']], v('align', l.anchorX ?? 0), x => adjust(l.id, 'align', +x))));
+  if (S.behind && subject) out.push(pair('Place', seg({ '': 'Automatic', behind: 'Behind', front: 'In front' }, A.depth || '', x => adjust(l.id, 'depth', x || null))));
+  if (l.type !== 'fill') more.append(slider('Left, right', -1000, 1000, 1, round(A.dx || 0, 0), set('dx')), slider('Up, down', -1500, 1500, 1, round(A.dy || 0, 0), set('dy')));
+  if (T || l.type === 'warp' || l.type === 'path') more.append(slider('Letter space', -.15, .6, .005, round(v('tracking', 0), 3), set('tracking')), slider('Turn, °', -180, 180, 1, v('rotation', 0), set('rotation')));
+  if (T) { if (l.type !== 'mixed') more.append(slider('Line space', .6, 2.5, .01, v('leading', 1), set('leading'))); if (l.type !== 'paragraph') more.append(slider('Letter height', .5, 2, .01, v('stretch', 1), set('stretch'))); more.append(slider('Outline', 0, .1, .002, v('outline', 0), set('outline'))); }
+  if (l.type === 'text') { const o = el('input', { type: 'checkbox', checked: !!v('outlineOnly', false), ariaLabel: 'Outline only' }); o.onchange = () => { if (o.checked && !(S.adjust[d.id]?.[l.id]?.outline ?? l.outline)) adjust(l.id, 'outline', .02); adjust(l.id, 'outlineOnly', o.checked); }; more.append(pair('Outline only', o)); }
+  if (words) more.append(pair('Capitals', seg({ none: 'As typed', upper: 'ALL', lower: 'none' }, v('case', 'none'), set('case'))));
+  if (l.type === 'drawing') more.append(slider('Line width', .5, 30, .5, round(page?.num(v('width', 3)) || 3, 1), set('width')));
+  more.append(slider('Opacity, %', 0, 100, 1, round(v('opacity', 1) * 100, 0), x => adjust(l.id, 'opacity', x / 100)));
+  if (T) more.append(slider('Shadow', 0, 1, .05, A.shadow ?? (S.shadows ? l.shadow || 0 : 0), set('shadow'))); if (l.wear) more.append(slider('Worn print', 0, 1, .05, v('wear', 0), set('wear')));
+  if (['grain', 'shade', 'glow'].includes(l.type)) more.append(slider('Strength', 0, 1, .01, v('strength', 0), set('strength'))); if (l.type === 'blur') more.append(slider('Blur', 4, 90, 1, v('amount', 20), set('amount')));
+  out.push(more); return out;
 }
-function check(label, hint, key) { const c = el('input', { type: 'checkbox', checked: S[key] }); c.onchange = () => { S[key] = c.checked; best.clear(); fill(); draw(); keep(); }; return el('label', { className: 'check' }, c, el('span', { textContent: label }, el('small', { textContent: hint }))); }
-function photoTab(d) { const framed = d.layers.some(l => l.id === 'paper');
-  $('t-photo').replaceChildren(el('p', { className: 'hint', style: 'margin-bottom:12px', textContent: framed ? 'This design adds paper around the photo. The picture grows, and the photo keeps its full size.' : 'Your photo stays as it is. Everything goes on separate layers above it.' }),
-    ...(framed ? [] : [el('h2', { textContent: 'Fit the words to' }), el('div', { style: 'display:flex;margin-bottom:16px' }, seg(AREA, S.area, k => { S.area = k; draw(); keep(); }))]),
-    check('Photo effects', 'Film grain, darker edges, black and white. They sit on their own layers and change how the photo looks.', 'effects'), check('Soft shadow behind letters', 'Helps on bright photos.', 'shadows')); }
-function fill() {
-  const d = design(S.id); $('name').textContent = d.name; for (const b of $('tabs').children) { const on = b.dataset.tab === S.tab; b.setAttribute('aria-selected', on); $('t-' + b.dataset.tab).hidden = !on; }
-  $('t-words').replaceChildren(...d.fields.map(f => { const t = word(d, f), a = el('textarea', { id: 'f-' + f.id, dir: 'auto', value: t, spellcheck: false, rows: Math.min(4, Math.max(1, t.split('\n').length, Math.ceil(t.length / 40))) }); a.oninput = () => { if (SHARED.includes(f.id)) { S.shared[f.id] = a.value; if (S.own[d.id]) delete S.own[d.id][f.id]; } else (S.own[d.id] ??= {})[f.id] = a.value; draw(); keep(); }; a.onfocus = () => { sel = d.layers.find(l => l.field === f.id)?.id; mark(); }; return el('div', { className: 'field' }, el('label', { htmlFor: 'f-' + f.id, textContent: f.label }), a); }), el('p', { className: 'hint', textContent: 'Drag words on the picture to move them. An empty box leaves that text out.' }));
-  parts(d); colors(d); photoTab(d); $('remove').hidden = !placed; $('place').textContent = placed ? 'Update the photo' : 'Place on photo';
+let moreOpen = false;
+const isEffect = l => ['shade', 'glow', 'grain', 'blur'].includes(l.type) || l.effect, ROLE = { main: 'Main', second: 'Second', paper: 'Paper', ink: 'Small print', strip: 'Strip', light: 'Light tone', dark: 'Dark tone' };
+function check(label, hint, key, then) { const c = el('input', { type: 'checkbox', checked: S[key] }); c.onchange = () => { S[key] = c.checked; best.clear(); then?.(); fill(); draw(); keep(); }; return el('label', { className: 'check' }, c, el('span', { textContent: label }, el('small', { textContent: hint }))); }
+/* asks Photoshop where the person is, once for each photo */
+function findSubject() { if (!S.behind || subject || finding || !size) return; finding = true; say('Finding the person in the photo', 0); wait(true); tell({ type: 'subject' }); }
+/* the whole design, when nothing is selected */
+function lookPanel(d) {
+  const st = settings(d), all = palettes(d), n = d.palettes.length, set = i => () => { S.palette[d.id] = i; delete S.colors[d.id]; fill(); draw(); keep(); }, row = (from, to) => el('div', { className: 'pals' }, ...all.slice(from, to).map((p, i) => swatch(Object.values(p), i + from === st.index && !S.colors[d.id], 'Color set ' + (i + from + 1), set(i + from)))), framed = d.layers.some(l => l.id === 'paper');
+  const list = d.layers.filter(l => l.type !== 'photo' && l.id !== 'paper' && (S.effects || !isEffect(l))), chip = l => { const empty = l.field && !raw(l).trim(), off = S.adjust[d.id]?.[l.id]?.hidden; return button((empty ? '+ ' : '') + l.name, () => { if (off) adjust(l.id, 'hidden', null); pickPart(l.id); if (empty) { write(l, l.take === 'label' ? field(l).sample.split('\n')[0] : l.take ? field(l).sample.split('\n').slice(1).join('\n') : field(l).sample); fill(); } if (l.field) type(l.id); }, { className: off || empty ? 'off' : '' }); };
+  return [el('p', { className: 'hint', textContent: 'Tap words on the photo and type. Drag them to move them.' }),
+    section('Colors', row(0, n), ...(all.length > n ? [el('small', { className: 'hint', textContent: 'From your photo' }), row(n)] : []), el('div', { className: 'roles' }, ...Object.keys(d.palettes[0]).map(k => el('label', {}, color(st.colors[k], ROLE[k], c => { (S.colors[d.id] ??= {})[k] = c; draw(); keep(); }), ROLE[k])))),
+    section('Look', check('Big words behind the person', 'Photoshop finds the person or main thing. Words that would become hard to read stay in front.', 'behind', findSubject), check('Keep small words readable', 'Words that would vanish in the photo turn cream or black.', 'readable'), check('Soft shadow behind letters', 'Helps on bright photos.', 'shadows'), check('Photo effects', 'Film grain, darker edges, black and white. They sit on their own layers and change how the photo looks.', 'effects')),
+    ...(framed ? [] : [section('Fit the words to', seg(AREA, S.area, k => { S.area = k; draw(); keep(); }))]), section('All parts', el('div', { className: 'chips' }, ...list.map(chip)))];
 }
-for (const b of $('tabs').children) b.onclick = () => { S.tab = b.dataset.tab; fill(); keep(); };
-$('back').onclick = home; $('reset').onclick = () => { S.shared = {}; for (const k of ['own', 'adjust', 'palette', 'colors']) delete S[k][S.id]; sel = null; fill(); draw(); keep(); };
+function fill() { const d = design(S.id); if (!d) return; $('name').textContent = d.name; const l = sel && d.layers.find(q => q.id === sel), b = $('body'), y = b.scrollTop, same = b.dataset.of === (sel || ''); b.replaceChildren(...(l ? partPanel(d, l) : lookPanel(d))); b.dataset.of = sel || ''; b.scrollTop = same ? y : 0; $('remove').hidden = !placed; $('place').textContent = placed ? 'Update the photo' : 'Place on photo'; }
+function pickPart(id) { if (id !== typing) stop(); if (sel === id) { mark(); return; } sel = id; fill(); mark(); }
+$('back').onclick = home; $('reset').onclick = () => { stop(); S.shared = {}; for (const k of ['own', 'adjust', 'palette', 'colors']) delete S[k][S.id]; sel = null; fill(); draw(); keep(); };
 
-/* ---------- dragging ---------- */
+/* ---------- typing on the picture ----------
+   A see-through text box takes the keys, and the picture shows the words. */
+const letters = t => t.replace(/\s/g, '').length;
+function type(id, at) {
+  const l = layer(id); if (!l?.field) return; const fresh = typing !== id; if (fresh) { stop(); typing = id; T.value = raw(l); T.dir = 'auto'; } T.hidden = false; T.focus({ preventScroll: true });
+  if (fresh && !at) T.select(); else if (at) { const s = PW.stops(page, id); let q = null, m = 1e9; for (const c of s) { const D = Math.hypot((c.x - at[0]), (c.y - at[1]) * 1.6); if (D < m) { m = D; q = c; } } if (q) { let i = 0, n = 0; const v = T.value; for (; i < v.length && n < q.n; i++) if (v[i].trim()) n++; if (!q.end) while (i < v.length && !v[i].trim()) i++; T.setSelectionRange(i, i); } } mark();
+}
+function stop() { if (!typing) return; typing = null; T.blur(); T.hidden = true; mark(); }
+function cursor(b) {
+  const c = $('cur'); if (!typing || !b || T.selectionStart !== T.selectionEnd) { c.hidden = true; return; } const t = T.value.slice(0, T.selectionStart), n = letters(t), start = !t || /\s$/.test(t), s = PW.stops(page, typing).filter(q => q.n === n), q = s.find(q => !!q.end !== start) || s[0] || { x: b.x + b.w / 2, y: b.y + b.h / 2, h: b.h, angle: 0 }, tail = start && t && q.end ? q.h * .28 * (/[\u0590-\u05FF]/.test(t) ? -1 : 1) : 0, k = $('pic').clientWidth / page.full[2];
+  c.hidden = false; c.style.cssText = `left:${(q.x + tail - page.full[0]) * k - 1}px;top:${(q.y - q.h / 2 - page.full[1]) * k}px;height:${Math.max(9, q.h * k)}px;transform:rotate(${q.angle}deg)`; c.style.animation = 'none'; c.offsetWidth; c.style.animation = '';
+}
+T.oninput = () => { if (typing) write(layer(typing), T.value); };
+T.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); pickPart(null); } e.stopPropagation(); }; document.addEventListener('selectionchange', () => typing && mark()); T.onselect = T.onkeyup = () => typing && mark();
+T.onblur = () => { if (typing) { typing = null; T.hidden = true; mark(); } };
+
+/* ---------- tapping and dragging ---------- */
 {
   let g = null; const p = $('pic'), here = e => { const r = p.getBoundingClientRect(), k = page.full[2] / r.width; return [(e.clientX - r.left) * k + page.full[0], (e.clientY - r.top) * k + page.full[1]]; };
-  const under = ([x, y]) => Object.entries(page.boxes).filter(([id, b]) => page.byId[id].type !== 'fill' && x > b.x - 12 && x < b.x + b.w + 12 && y > b.y - 12 && y < b.y + b.h + 12).sort((a, b) => a[1].w * a[1].h - b[1].w * b[1].h)[0]?.[0];
-  p.onpointerdown = e => { if (!page) return; const at = here(e), id = under(at); sel = id || null; mark(); if (!id) return; p.setPointerCapture(e.pointerId); const grp = page.byId[id].group, ids = grp ? page.layers.filter(l => l.group === grp).map(l => l.id) : [id], a = S.adjust[S.id] || {}; g = { at, id, ids: ids.map(i => [i, a[i]?.dx || 0, a[i]?.dy || 0]), moved: false }; };
-  p.onpointermove = e => { if (!g) return; const [x, y] = here(e), dx = x - g.at[0], dy = y - g.at[1]; if (!g.moved && Math.hypot(dx, dy) < 8) return; g.moved = true; for (const [i, X, Y] of g.ids) { adjust(i, 'dx', Math.round(X + dx)); adjust(i, 'dy', Math.round(Y + dy)); } };
-  p.onpointerup = p.onpointercancel = () => { if (!g) return; const f = page.byId[g.id].field; if (!g.moved && S.tab === 'words' && f) $('f-' + f)?.focus(); else if (S.tab === 'parts') { parts(design(S.id)); $('t-parts').querySelector(`[data-id="${g.id}"]`)?.scrollIntoView({ block: 'nearest' }); } g = null; };
+  /* the part whose letters are nearest to the finger; drawings and empty space inside a box count less */
+  const under = ([x, y]) => { const pad = 9 * page.full[2] / p.clientWidth; let best = null, m = 1e9; for (const [id, b] of Object.entries(page.boxes)) { const l = page.byId[id]; if (l.type === 'fill' || !b.w || x < b.x - pad || x > b.x + b.w + pad || y < b.y - pad || y > b.y + b.h + pad) continue; let d = 3 + b.w * b.h / 1e6; if (isWords(l)) for (const q of PW.stops(page, id)) d = Math.min(d, Math.hypot(x - q.x, y - q.y) / Math.max(pad, q.h * .6)); if (d < m) { m = d; best = id; } } return best; };
+  p.onpointerdown = e => { if (!page) return; e.preventDefault(); const at = here(e), id = under(at); if (!id) return pickPart(null); const was = typing === id; pickPart(id); p.setPointerCapture(e.pointerId); const grp = page.byId[id].group, ids = grp ? page.layers.filter(l => l.group === grp).map(l => l.id) : [id], a = S.adjust[S.id] || {}; g = { at, id, was, ids: ids.map(i => [i, a[i]?.dx || 0, a[i]?.dy || 0]), moved: false }; };
+  p.onmousedown = e => e.preventDefault();
+  p.onpointermove = e => { if (!page) return; const [x, y] = here(e); if (!g) { p.style.cursor = under([x, y]) ? 'text' : 'default'; return; } const dx = x - g.at[0], dy = y - g.at[1]; if (!g.moved && Math.hypot(dx, dy) < 5 * page.full[2] / p.clientWidth) return; g.moved = true; for (const [i, X, Y] of g.ids) { adjust(i, 'dx', Math.round(X + dx)); adjust(i, 'dy', Math.round(Y + dy)); } };
+  p.onpointerup = () => { if (g && !g.moved) type(g.id, g.was ? g.at : null); else if (g) fill(); g = null; }; p.onpointercancel = () => { g = null; };
 }
 
 /* ---------- Photoshop ---------- */
 function payload() {
   const d = design(S.id), p = PW.layout(d, settings(d)), elements = p.out.map(({ rows, ...e }) => { if (e.kind !== 'text') return e; const q = { ...e, fonts: PW.fontInfo(e.font) }; if (q.parts) q.parts = q.parts.map(x => ({ ...x, fonts: PW.fontInfo(x.font) })); return q; });
-  return { type: 'place', name: d.name, full: p.full, frame: p.frame, elements, state: { ...S, tab: 'words' } };
+  return { type: 'place', name: d.name, full: p.full, frame: p.frame, elements, state: S };
 }
 const wait = on => { for (const b of $('editor').querySelectorAll('footer button')) b.disabled = on; };
 $('place').onclick = () => { if (!size) return say('Open a photo in Photoshop first.'); const m = missing(); wait(true); say(m.length ? 'Some fonts are missing, so Photoshop will use others for them.' : 'Placing the words', 0); tell(payload()); };
@@ -106,16 +135,18 @@ for (const b of $('export').querySelectorAll('button')) b.onclick = () => { wait
 const ON = {
   init(m) { have = new Set(m.fonts); if (m.saved) S = { ...structuredClone(FIRST), ...m.saved }; S.id = design(S.id) ? S.id : ''; S.id ? open(S.id) : home(); },
   async photo(m) {
-    best.clear(); if (m.none) { photo = size = docId = null; placed = false; } else { const i = new Image(); i.src = 'data:image/jpeg;base64,' + m.jpeg; await i.decode(); const c = PW.canvas(i.width, i.height); c.getContext('2d').drawImage(i, 0, 0); photo = c; size = m; placed = !!m.state; if (m.doc !== docId && m.state) { S = { ...structuredClone(FIRST), ...m.state }; if (S.id) $('gallery').hidden = true, $('editor').hidden = false; } docId = m.doc; }
-    if (S.id) { fill(); draw(); } else home();
+    best.clear(); stop(); if (m.none || m.doc !== docId) subject = null; if (m.none) { photo = size = docId = null; placed = false; } else { const i = new Image(); i.src = 'data:image/jpeg;base64,' + m.jpeg; await i.decode(); const c = PW.canvas(i.width, i.height); c.getContext('2d').drawImage(i, 0, 0); photo = c; size = m; placed = !!m.state; if (m.doc !== docId && m.state) { S = { ...structuredClone(FIRST), ...m.state }; if (S.id) $('gallery').hidden = true, $('editor').hidden = false; } docId = m.doc; }
+    if (S.id) { fill(); draw(); } else home(); findSubject();
   },
-  done(m) { wait(false); if (m.label === 'place') { placed = true; say(m.problems?.length ? 'Placed, but not everything worked: ' + m.problems.join('; ') : 'Placed as layers above your photo.', m.problems?.length ? 0 : 5000); } else if (m.label === 'remove') { placed = false; say('The words are gone. Your photo is as it was.'); } else if (m.label === 'export') say(m.cancelled ? '' : 'Saved ' + m.file); if (S.id) fill(); },
-  error(m) { wait(false); say(m.text, 0); console.error(m.text); },
+  done(m) {
+    wait(false); if (m.label === 'subject') { finding = false; const q = m.subject, c = PW.canvas(q.width, q.height), x = c.getContext('2d'), d = x.createImageData(q.width, q.height), b = atob(q.data); let sum = 0; for (let i = 0; i < b.length; i++) { sum += d.data[i * 4 + 3] = b.charCodeAt(i); } x.putImageData(d, 0, 0); if (q.doc !== docId) return findSubject(); subject = c; best.clear(); say(sum / 255 / b.length < .002 ? 'Photoshop found no clear person or thing in this photo.' : ''); if (S.id) { fill(); draw(); } else thumbs(); return; }
+    if (m.label === 'place') { placed = true; say(m.problems?.length ? 'Placed, but not everything worked: ' + m.problems.join('; ') : 'Placed as layers above your photo.', m.problems?.length ? 0 : 5000); } else if (m.label === 'remove') { placed = false; say('The words are gone. Your photo is as it was.'); } else if (m.label === 'export') say(m.cancelled ? '' : 'Saved ' + m.file); if (S.id) fill(); },
+  error(m) { wait(false); if (finding) { finding = false; S.behind = false; if (S.id) { fill(); draw(); } m.text = 'Photoshop could not find a person or thing in this photo. ' + m.text; } say(m.text, 0); console.error(m.text); },
 };
 $('say').onclick = () => say('');
 window.addEventListener('message', e => { const m = e.data; if (m && ON[m.type]) ON[m.type](m); });
 new ResizeObserver(() => S.id && draw()).observe($('stage'));
 $('grid').append(...D.map(d => { const b = el('button', { onclick: () => open(d.id) }, el('canvas', { width: 4, height: 5 }), d.name); b.dataset.id = d.id; return b; }));
 PW.init(window.PW_DATA.fonts, window.PW_DATA.files, window.PW_DATA.outlines).then(() => { $('wait').hidden = true; home(); tell({ type: 'ready' }); }).catch(e => { $('wait').textContent = 'The panel could not start: ' + e.message; });
-window.PW_PANEL = { payload, get state() { return S; }, on: ON, open };
+window.PW_PANEL = { payload, settings, palettes, type, pick: pickPart, get page() { return page; }, get typing() { return typing; }, get state() { return S; }, on: ON, open };
 }

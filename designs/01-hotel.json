@@ -1,6 +1,7 @@
 {
   "id": "hotel",
   "name": "Quiet hotel",
+  "fixed": true,
   "fields": [
     {"id":"big","label":"Name","sample":"Acqua Alta"},
     {"id":"line","label":"Line under it","sample":"slow mornings on the water"},
