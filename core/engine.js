@@ -178,16 +178,16 @@ class Page {
   /* one word made of different letters */
   mixedLayer(l) {
     const s = this.text(l).replace(/\s+/g, ' '), heb = HEB.test(s), P = l.parts, none = { x: this.num(l.x), y: this.num(l.y), w: 0, h: 0, base: this.num(l.y) }; if (!s) return none; let parts;
-    if (l.split === 'at-space-or-share') { const sp = s.indexOf(' '), i = sp > 0 ? sp : Math.max(1, Math.round(s.length * l.at)); parts = [{ ...P[0], t: s.slice(0, i), gap: sp > 0 ? l.spaceGap : P[0].gap }, { ...P[1], t: s.slice(i).trim() }]; }
+    if (l.split === 'at-space-or-share') { const sp = s.indexOf(' '), i = sp > 0 ? sp : Math.max(1, Math.round(s.length * l.at)); parts = [{ ...P[0], t: s.slice(0, sp > 0 ? i + 1 : i), gap: sp > 0 ? l.spaceGap : P[0].gap }, { ...P[1], t: s.slice(i).trim() }]; }
     else if (heb || s.length < 3) parts = [{ ...P.at(-1), t: s }];
     else if (l.split === 'one-letter') { let i = Math.floor(s.length * l.at); if (s[i] === ' ') i++; parts = [{ ...P[0], t: s.slice(0, i) }, { ...P[1], t: s[i] }, { ...P[2], t: s.slice(i + 1).trim() }]; }
     else parts = [{ ...P[0], t: s[0].toUpperCase() }, { ...P[1], t: s.slice(1) }];
     parts = parts.filter(p => p.t).map(p => (l.font ? { ...p, font: l.font } : p)); const logical = parts; if (heb) parts = [...parts].reverse();
-    let x = 0, a = 0, d = 0; const g = parts.map((p, i) => { const q = line(p.t, p.font, p.tracking ?? l.tracking), k = p.scale || 1, r = { p, a: q, k, x: x - q.l * k }; x += q.w * k + (i < parts.length - 1 ? p.gap ?? .03 : 0); a = Math.max(a, q.a * k - (p.drop || 0)); d = Math.max(d, q.d * k + (p.drop || 0)); return r; });
+    let x = 0, a = 0, d = 0; const g = parts.map((p, i) => { const q = line(p.t, p.font, p.tracking ?? l.tracking), k = p.scale || 1, r = { p, a: q, k, x: x - q.l * k }; x += q.w * k + (i < parts.length - 1 ? (heb ? parts[i + 1] : p).gap ?? .03 : 0); a = Math.max(a, q.a * k - (p.drop || 0)); d = Math.max(d, q.d * k + (p.drop || 0)); return r; });
     const sy = l.stretch || 1; let size = l.fitWidth ? this.num(l.fitWidth) / x : this.num(l.size); if (l.maxWidth) size = Math.min(size, this.num(l.maxWidth) / x); if (l.maxHeight) size = Math.min(size, this.num(l.maxHeight) / (a + d) / sy);
     const w = x * size, h = (a + d) * size * sy, X = this.num(l.x) - w * l.anchorX, Y = l.anchorY === 'baseline' ? this.num(l.y) - a * size * sy : this.num(l.y) - h * ANCHOR[l.anchorY || 'top'], b = { x: X, y: Y, w, h, base: Y + a * size * sy, size }, p = this.place(l, b, l.rotation), z = size * p.s;
     this.add({ kind: 'text', ...this.base(l), ...this.style(l), lines: [s], font: parts[0].font, size: z, tracking: l.tracking || 0, leading: 1, stretch: sy, align: 0, ascent: a * sy, box: { x: p.x, y: p.y, w: p.w, h: p.h }, rotation: l.rotation || 0,
-      parts: logical.map((q, i) => ({ text: q.t, font: q.font, scale: q.scale || 1, drop: q.drop || 0, tracking: q.tracking ?? l.tracking ?? 0, gap: q.gap ?? .03, track: logical[i + 1] ? trackAfter(q, logical[i + 1], (heb ? logical[i + 1] : q).gap ?? .03, heb, q.tracking ?? l.tracking ?? 0) : 0, outline: q.outline ?? l.outline })), rows: g.map(r => ({ a: r.a, x: r.x * z, y: (a + (r.p.drop || 0)) * z * sy, k: r.k, font: r.p.font, outline: r.p.outline ?? l.outline })) }); return b;
+      parts: logical.map((q, i) => ({ text: q.t, font: q.font, scale: q.scale || 1, drop: q.drop || 0, tracking: q.tracking ?? l.tracking ?? 0, gap: q.gap ?? .03, track: logical[i + 1] ? trackAfter(q, logical[i + 1], q.gap ?? .03, heb, heb ? 0 : q.tracking ?? l.tracking ?? 0) : 0, outline: q.outline ?? l.outline })), rows: g.map(r => ({ a: r.a, x: r.x * z, y: (a + (r.p.drop || 0)) * z * sy, k: r.k, font: r.p.font, outline: r.p.outline ?? l.outline })) }); return b;
   }
   /* words bent between two curves */
   warpLayer(l) {

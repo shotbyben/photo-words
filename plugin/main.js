@@ -6,10 +6,13 @@ const view = document.getElementById('panel'), fs = storage.localFileSystem, STA
 const send = m => view.postMessage(m);
 let busy = false, later = null;
 
+let seen, tries = 0; // the document the panel is showing; undefined until the panel is ready
 async function photo() {
-  const doc = app.activeDocument; if (!doc) return send({ type: 'photo', none: true });
-  try { send({ type: 'photo', ...(await place.snapshot(doc)) }); } catch (e) { console.error(e); send({ type: 'error', text: 'The photo could not be read: ' + (e.message || e) }); }
+  const doc = app.activeDocument, id = doc ? doc.id : null; if (id !== seen) tries = 0; seen = id; if (!doc) return send({ type: 'photo', none: true });
+  try { send({ type: 'photo', ...(await place.snapshot(doc)) }); tries = 0; } catch (e) { console.error(e); if (++tries < 4) return refresh(); send({ type: 'error', text: 'The photo could not be read: ' + (e.message || e) }); }
 }
+/* Photoshop doesn't announce every way of opening or switching documents, so look for a change as well */
+setInterval(() => { if (busy || seen === undefined) return; const doc = app.activeDocument; if ((doc ? doc.id : null) !== seen) refresh(); }, 1500);
 const refresh = () => { clearTimeout(later); later = setTimeout(() => (busy ? refresh() : photo()), 350); };
 const fonts = () => [...app.fonts].map(f => f.postScriptName);
 async function work(label, fn) { if (busy) return; busy = true; try { const r = await fn(); send({ type: 'done', label, ...(r || {}) }); } catch (e) { console.error(e); send({ type: 'error', text: (e && e.message) || String(e) }); } finally { busy = false; } }
