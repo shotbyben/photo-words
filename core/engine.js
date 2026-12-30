@@ -358,20 +358,31 @@ function mainColors(p) {
   for (let k = 0; k < 10; k++) { sets = mid.map(() => []); for (const v of q) { let b = 0, m = 1e9; mid.forEach((z, i) => { const e = D(v, z); if (e < m) { m = e; b = i; } }); sets[b].push(v); } sets.forEach((s, i) => { if (s.length) mid[i] = mean(s); }); }
   const out = mid.map((z, i) => { const L = z[0] / .7, C = Math.hypot(z[1], z[2]) / 2.4, h = Math.atan2(z[2], z[1]); return { hex: hexOf(L, C, h), L, C, h, share: sets[i].length / q.length }; }).filter(x => x.share > .006).sort((a, b) => b.share - a.share); taken.set(p, out); return out;
 }
-/* Color sets by the rules of the color wheel, starting from the color that fills the photo most. The rule gives the hue; the
-   lightness is the one that reads best where the big words are. Gives [{id, name, why, colors}]. */
-const RULES = [['opposite', 'Opposite', 'Stands out most', 180, 150], ['split', 'Near opposite', 'Strong, a little softer', 150, -150], ['triad', 'Triad', 'Three even steps, lively', 120, -120], ['near', 'Neighbors', 'Calm, blends in', 32, -32], ['one', 'One color', 'Light and dark of the same', 0, 0], ['accent', 'Accent', 'The photo\u2019s rarest strong color', null, null]];
-function harmonies(design, st) {
-  const all = mainColors(st.photo); if (!all.length) return []; const strong = all.filter(x => x.C > .035), base = [...strong].sort((a, b) => b.share * b.C ** .8 - a.share * a.C ** .8)[0], keys = Object.keys(design.palettes[0]); if (!base) return [];
+/* ---------- the painter's color wheel ----------
+   Red, yellow and blue a third of the circle apart, as in color theory: red faces green, blue faces orange, yellow faces purple.
+   Turns an angle on that wheel into an OKLCH hue and back. */
+const TAU = Math.PI * 2, WHEEL = [[0, 0], [60, 32], [120, 60], [180, 120], [240, 212], [300, 272], [360, 360]], turnTo = (() => {
+  const out = []; let last = null; for (let a = 0; a <= 360; a++) { const i = Math.min(5, WHEEL.findIndex((w, k) => k < 6 && a <= WHEEL[k + 1][0])), [x0, y0] = WHEEL[i], [x1, y1] = WHEEL[i + 1], q = (y0 + (y1 - y0) * (a - x0) / (x1 - x0)) / 60, f = n => { const k = (n + q) % 6; return Math.round(255 * (1 - Math.max(0, Math.min(k, 4 - k, 1)))); }, hex = '#' + [f(5), f(3), f(1)].map(v => v.toString(16).padStart(2, '0')).join(''); let h = lch(hex)[2]; if (last != null) while (h < last - 1e-6) h += TAU; if (last != null && h - last > Math.PI) h = last; out.push(h); last = h; } return out; })();
+const hueAt = a => { a = ((a % 360) + 360) % 360; const i = a | 0; return turnTo[i] + (turnTo[i + 1] - turnTo[i]) * (a - i); };
+const angleOf = h => { while (h < turnTo[0]) h += TAU; while (h >= turnTo[0] + TAU) h -= TAU; let i = turnTo.findIndex((v, k) => k < 360 && h >= v && h <= turnTo[k + 1]); if (i < 0) return 0; const d = turnTo[i + 1] - turnTo[i]; return i + (d ? (h - turnTo[i]) / d : 0); };
+/* The harmonies: which steps around the wheel belong together, 0 being the photo's color. The first one is used for the main words. */
+const RULES = [['mono', 'Monochromatic', 'One hue, light to dark', [0, 0, 0]], ['analogous', 'Analogous', 'Side by side, calm', [30, -30, 0]], ['complementary', 'Complementary', 'Opposite, strongest contrast', [180, 0]], ['split', 'Split complementary', 'Both sides of the opposite', [150, 210, 0]], ['triadic', 'Triadic', 'Three even steps', [120, 240, 0]], ['square', 'Square', 'Four even steps', [180, 90, 270, 0]]];
+const leading = all => [...all].filter(x => x.C > .03).sort((a, b) => b.share * b.C ** .8 - a.share * a.C ** .8)[0];
+/* Color sets for a design. from: the color to start from, or nothing for the photo's leading color. The rule gives the hues; each
+   lightness is the one that reads best where the words are. Gives [{id, name, why, steps, base, list, colors}], colors[n] being the
+   set with color n of the harmony as the main one. */
+function harmonies(design, st, from) {
+  const base = from ? { hex: from, h: lch(from)[2] } : leading(mainColors(st.photo)); if (!base) return []; const keys = Object.keys(design.palettes[0]), start = angleOf(base.h);
   const page = new Page(design, { ...st, effects: false, readable: false }).run(), spots = page.layers.filter(l => l.field && page.boxes[l.id] && page.boxes[l.id].w * page.boxes[l.id].h > 9000), framed = design.layers.some(l => l.id === 'paper');
   const reads = (hex, role) => { const s = spots.filter(l => !l.color || l.color === role), u = s.length ? s : spots; let a = 0, w = 0; for (const l of u) { const b = page.boxes[l.id], k = b.w * b.h; a += page.under(b, hex) * k; w += k; } return w ? a / w : 1; };
-  /* lightness steps, with how strong a color may be there */
-  const steps = [[.93, .06], [.86, .13], [.78, .17], [.7, .2], [.62, .23], [.52, .2], [.42, .16], [.32, .1]], pick = (h, role, not) => { let best = null, top = -9; for (const [L, C] of steps) { const hex = hexOf(L, C, h), real = Math.min(C, maxChroma(L, h)), v = framed ? -Math.abs(L - .5) : Math.min(.24, reads(hex, role)) * 6 + real * 3.2 - (not && Math.abs(lch(not)[0] - L) < .16 ? .35 : 0); if (v > top) { top = v; best = hex; } } return best; };
-  const turn = Math.PI / 180, rare = [...strong].sort((a, b) => b.C * (1.2 - b.share) - a.C * (1.2 - a.share)).find(x => x !== base && Math.cos(x.h - base.h) < .85);
-  return RULES.filter(r => r[0] !== 'accent' || rare).map(([id, name, why, x, y]) => { const h = id === 'accent' ? rare.h : base.h + x * turn, g = id === 'accent' ? base.h : base.h + y * turn, main = pick(h, 'main'), second = pick(g, 'second', id === 'one' ? main : null), L = lch(main)[0];
-    return { id, name, why, base: base.hex, colors: Object.fromEntries(keys.map(k => [k, { main, second, paper: L > .6 ? hexOf(.28, .045, base.h) : hexOf(.94, .025, base.h), ink: L > .6 && framed ? hexOf(.93, .03, base.h) : hexOf(.25, .04, base.h), strip: second, light: hexOf(.88, .12, h), dark: hexOf(.25, .07, g) }[k] || main])) }; });
+  const steps = [[.93, .06], [.86, .13], [.78, .17], [.7, .2], [.62, .23], [.52, .2], [.42, .16], [.32, .1]], pick = (h, role, not) => { let best = null, top = -9; for (const [L, C] of steps) { const hex = hexOf(L, C, h), real = Math.min(C, maxChroma(L, h)), v = framed ? real * 2 - Math.abs(L - .52) * 2 : Math.min(.24, reads(hex, role)) * 6 + real * 3.2 - (not && Math.abs(lch(not)[0] - L) < .16 ? .9 : 0); if (v > top) { top = v; best = hex; } } return best; };
+  return RULES.map(([id, name, why, turns]) => {
+    const hues = turns.map(t => hueAt(start + t)), mono = id === 'mono', first = pick(hues[0], 'main'), l0 = lch(first)[0], list = mono ? [first, ...(l0 > .75 ? [.55, .32] : l0 < .45 ? [.66, .9] : [.88, .34]).map(L => hexOf(L, L > .8 ? .08 : .16, hues[0]))] : hues.map((h, i) => (i ? pick(h, 'second') : first));
+    const colors = list.map((c, n) => { const main = mono ? c : pick(hues[n], 'main'), m = (n + 1) % list.length, second = mono ? list[m] : pick(hues[m], 'second'), L = lch(main)[0]; return Object.fromEntries(keys.map(k => [k, { main, second, paper: L > .6 ? hexOf(.28, .045, base.h) : hexOf(.94, .025, base.h), ink: L > .6 && framed ? hexOf(.93, .03, base.h) : hexOf(.25, .04, base.h), strip: second, light: hexOf(.88, .12, hues[n]), dark: hexOf(.25, .07, hues[m]) }[k] || main])); });
+    return { id, name, why, steps: turns, start, base: base.hex, list, colors };
+  });
 }
 function render(cv, design, st) { const p = layout(design, st); paint(cv, p); return p; }
 const fontInfo = id => { const f = FONT[id]; return { font: f.postScript, hebrew: FONT[f.he].postScript }; };
-root.PW = { init, bestLift, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, mainColors, harmonies, lch, hexOf, maxChroma, stops, canvas, fonts: () => Object.values(FONT) };
+root.PW = { init, bestLift, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, mainColors, leading, harmonies, hueAt, angleOf, lch, hexOf, maxChroma, stops, canvas, fonts: () => Object.values(FONT) };
 })(window);

@@ -12,7 +12,7 @@ Needs Photoshop 2025 (26.0) or later.
 
 ## Use
 
-Choose a design, tap a word on the picture and type. Drag words to move them. With nothing selected, the panel shows color sets (some made from the photo), "Big words behind the person" (uses Photoshop's Select Subject and one mask, so the photo layer isn't changed) and the other looks.
+Choose a design, tap a word on the picture and type. Drag words to move them. With nothing selected, the panel shows color harmonies built from the photo (monochromatic, analogous, complementary, split complementary, triadic, square), the design's own color sets, a color wheel, "Big words behind the person" (uses Photoshop's Select Subject and one mask, so the photo layer isn't changed) and the other looks.
 
 ## Install
 

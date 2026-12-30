@@ -64,11 +64,12 @@ input[type=color] { width: 34px; height: 28px; padding: 0; border: 0; background
 .check input { accent-color: var(--red); margin-top: 2px; }
 .check small, .hint { display: block; color: var(--soft); font-size: 12px; }
 h2 { font-size: 13px; font-weight: inherit; margin: 0; color: var(--text); }
-.found { display: flex; height: 16px; border-radius: 4px; overflow: hidden; } .found i { flex: 1 1 0; }
-.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
-.rules button { display: grid; gap: 1px; text-align: left; padding: 7px 8px; align-content: start; }
-.rules span { display: flex; height: 24px; border-radius: 4px; overflow: hidden; margin-bottom: 5px; } .rules i { flex: 1; } .rules i:first-child { flex: 2; }
-.rules b { font-weight: inherit; } .rules small { color: var(--soft); font-size: 11px; line-height: 1.3; }
+.found { display: flex; gap: 2px; height: 26px; } .found button { flex: 1 1 0; padding: 0; min-width: 14px; border-radius: 4px; } .found button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); z-index: 1; }
+.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
+.rules button { display: grid; grid-template-columns: 1fr 34px; gap: 6px 8px; text-align: left; padding: 8px; align-items: center; }
+.rules span { grid-column: 1 / 3; display: flex; height: 24px; border-radius: 4px; overflow: hidden; } .rules i { flex: 1; } .rules i.on { flex: 2.2; }
+.rules em { width: 34px; height: 34px; border-radius: 50%; } .rules svg { display: block; fill: none; stroke: #fff; stroke-width: 1.5; } .rules circle { fill: #fff; stroke: #232323; stroke-width: 1; }
+.rules b { font-weight: inherit; display: block; line-height: 1.25; } .rules small { color: var(--soft); font-size: 11px; line-height: 1.3; }
 .rules button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--text); }
 .dab { display: flex; align-items: center; gap: 7px; padding: 5px 9px 5px 5px; } .dab i { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
 .dab[aria-expanded=true] { box-shadow: inset 0 0 0 2px var(--text); }
