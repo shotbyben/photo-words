@@ -344,15 +344,34 @@ function stops(page, id) {
 
 /* ---------- color sets made from the photo's own colors ---------- */
 const lch = h => { const f = v => { v /= 255; return v > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92; }, [r, g, b] = rgb(h).map(f), l = Math.cbrt(.4122 * r + .5363 * g + .0815 * b), m = Math.cbrt(.2119 * r + .6807 * g + .1074 * b), s = Math.cbrt(.0883 * r + .2817 * g + .6300 * b), A = 1.978 * l - 2.4286 * m + .4506 * s, B = .0259 * l + .7828 * m - .8087 * s; return [.2105 * l + .7936 * m - .0041 * s, Math.hypot(A, B), Math.atan2(B, A)]; };
-function hexOf(L, C, h) { for (; ; C *= .94) { const A = C * Math.cos(h), B = C * Math.sin(h), l = (L + .3963 * A + .2158 * B) ** 3, m = (L - .1056 * A - .0639 * B) ** 3, s = (L - .0895 * A - 1.2915 * B) ** 3, c = [4.0767 * l - 3.3077 * m + .2310 * s, -1.2684 * l + 2.6098 * m - .3413 * s, -.0042 * l - .7034 * m + 1.7076 * s]; if (C < .004 || c.every(v => v > -.002 && v < 1.002)) return '#' + c.map(v => { v = Math.min(1, Math.max(0, v)); return Math.round(255 * (v > .0031 ? 1.055 * v ** (1 / 2.4) - .055 : 12.92 * v)).toString(16).padStart(2, '0'); }).join(''); } }
+const toRGB = (L, C, h) => { const A = C * Math.cos(h), B = C * Math.sin(h), l = (L + .3963 * A + .2158 * B) ** 3, m = (L - .1056 * A - .0639 * B) ** 3, s = (L - .0895 * A - 1.2915 * B) ** 3; return [4.0767 * l - 3.3077 * m + .2310 * s, -1.2684 * l + 2.6098 * m - .3413 * s, -.0042 * l - .7034 * m + 1.7076 * s]; }, inside = c => c.every(v => v > -.0015 && v < 1.0015);
+/* the strongest color a screen can show at this lightness and hue */
+function maxChroma(L, h) { let a = 0, b = .4; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (inside(toRGB(L, m, h))) a = m; else b = m; } return a; }
+const hexOf = (L, C, h) => '#' + toRGB(L, Math.min(C, maxChroma(L, h)), h).map(v => { v = Math.min(1, Math.max(0, v)); return Math.round(255 * (v > .0031308 ? 1.055 * v ** (1 / 2.4) - .055 : 12.92 * v)).toString(16).padStart(2, '0'); }).join('');
+/* The photo's main colors: groups of similar pixels in OKLab, a color space where equal steps look equally big.
+   Gives [{hex, L, C, h, share}], the biggest group first. */
 const taken = new WeakMap();
-function photoPalettes(p, keys) {
-  if (!p) return []; let a = taken.get(p);
-  if (!a) { const c = canvas(48, 48).getContext('2d', { willReadFrequently: true }); c.drawImage(p, 0, 0, 48, 48); const d = c.getImageData(0, 0, 48, 48).data, bins = Array.from({ length: 24 }, () => [0, 0, 0]); let W = 0; for (let i = 0; i < d.length; i += 4) { const [L, C, h] = lch('#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')); if (C < .03 || L < .15) continue; const w = C ** 1.5, b = bins[Math.floor(((h + Math.PI) / (2 * Math.PI)) * 24) % 24]; b[0] += w; b[1] += w * Math.cos(h); b[2] += w * Math.sin(h); W += w; } const q = bins.map(b => [b[0], Math.atan2(b[2], b[1])]).sort((x, y) => y[0] - x[0]), far = q.find(x => x[0] > W * .06 && Math.cos(x[1] - q[0][1]) < .5); a = W < 1 ? [] : [q[0][1], far ? far[1] : q[0][1]]; taken.set(p, a); }
-  if (!a.length) return []; const [h, g] = a, mk = (main, second, paper) => Object.fromEntries(keys.map(k => [k, { main, second, paper, ink: hexOf(.24, .04, h), strip: second, light: hexOf(.88, .12, h), dark: hexOf(.25, .07, g) }[k] || main]));
-  return [mk(hexOf(.95, .03, h), hexOf(.82, .16, g), hexOf(.3, .05, h)), mk(hexOf(.83, .17, h), hexOf(.95, .03, h), hexOf(.27, .04, g)), mk(hexOf(.34, .1, h), hexOf(.62, .19, g), hexOf(.93, .03, h))];
+function mainColors(p) {
+  if (!p) return []; if (taken.has(p)) return taken.get(p); const n = 48, c = canvas(n, n).getContext('2d', { willReadFrequently: true }); c.imageSmoothingQuality = 'high'; c.drawImage(p, 0, 0, n, n); const d = c.getImageData(0, 0, n, n).data, q = [];
+  for (let i = 0; i < d.length; i += 4) { const [L, C, h] = lch('#' + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')); q.push([L * .7, C * Math.cos(h) * 2.4, C * Math.sin(h) * 2.4]); }
+  const D = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2, mean = a => [0, 1, 2].map(i => a.reduce((s, v) => s + v[i], 0) / a.length), mid = [mean(q)]; while (mid.length < 9) { let f = null, m = -1; for (const v of q) { const e = Math.min(...mid.map(z => D(v, z))); if (e > m) { m = e; f = v; } } mid.push(f); } mid.shift(); let sets;
+  for (let k = 0; k < 10; k++) { sets = mid.map(() => []); for (const v of q) { let b = 0, m = 1e9; mid.forEach((z, i) => { const e = D(v, z); if (e < m) { m = e; b = i; } }); sets[b].push(v); } sets.forEach((s, i) => { if (s.length) mid[i] = mean(s); }); }
+  const out = mid.map((z, i) => { const L = z[0] / .7, C = Math.hypot(z[1], z[2]) / 2.4, h = Math.atan2(z[2], z[1]); return { hex: hexOf(L, C, h), L, C, h, share: sets[i].length / q.length }; }).filter(x => x.share > .006).sort((a, b) => b.share - a.share); taken.set(p, out); return out;
+}
+/* Color sets by the rules of the color wheel, starting from the color that fills the photo most. The rule gives the hue; the
+   lightness is the one that reads best where the big words are. Gives [{id, name, why, colors}]. */
+const RULES = [['opposite', 'Opposite', 'Stands out most', 180, 150], ['split', 'Near opposite', 'Strong, a little softer', 150, -150], ['triad', 'Triad', 'Three even steps, lively', 120, -120], ['near', 'Neighbors', 'Calm, blends in', 32, -32], ['one', 'One color', 'Light and dark of the same', 0, 0], ['accent', 'Accent', 'The photo\u2019s rarest strong color', null, null]];
+function harmonies(design, st) {
+  const all = mainColors(st.photo); if (!all.length) return []; const strong = all.filter(x => x.C > .035), base = [...strong].sort((a, b) => b.share * b.C ** .8 - a.share * a.C ** .8)[0], keys = Object.keys(design.palettes[0]); if (!base) return [];
+  const page = new Page(design, { ...st, effects: false, readable: false }).run(), spots = page.layers.filter(l => l.field && page.boxes[l.id] && page.boxes[l.id].w * page.boxes[l.id].h > 9000), framed = design.layers.some(l => l.id === 'paper');
+  const reads = (hex, role) => { const s = spots.filter(l => !l.color || l.color === role), u = s.length ? s : spots; let a = 0, w = 0; for (const l of u) { const b = page.boxes[l.id], k = b.w * b.h; a += page.under(b, hex) * k; w += k; } return w ? a / w : 1; };
+  /* lightness steps, with how strong a color may be there */
+  const steps = [[.93, .06], [.86, .13], [.78, .17], [.7, .2], [.62, .23], [.52, .2], [.42, .16], [.32, .1]], pick = (h, role, not) => { let best = null, top = -9; for (const [L, C] of steps) { const hex = hexOf(L, C, h), real = Math.min(C, maxChroma(L, h)), v = framed ? -Math.abs(L - .5) : Math.min(.24, reads(hex, role)) * 6 + real * 3.2 - (not && Math.abs(lch(not)[0] - L) < .16 ? .35 : 0); if (v > top) { top = v; best = hex; } } return best; };
+  const turn = Math.PI / 180, rare = [...strong].sort((a, b) => b.C * (1.2 - b.share) - a.C * (1.2 - a.share)).find(x => x !== base && Math.cos(x.h - base.h) < .85);
+  return RULES.filter(r => r[0] !== 'accent' || rare).map(([id, name, why, x, y]) => { const h = id === 'accent' ? rare.h : base.h + x * turn, g = id === 'accent' ? base.h : base.h + y * turn, main = pick(h, 'main'), second = pick(g, 'second', id === 'one' ? main : null), L = lch(main)[0];
+    return { id, name, why, base: base.hex, colors: Object.fromEntries(keys.map(k => [k, { main, second, paper: L > .6 ? hexOf(.28, .045, base.h) : hexOf(.94, .025, base.h), ink: L > .6 && framed ? hexOf(.93, .03, base.h) : hexOf(.25, .04, base.h), strip: second, light: hexOf(.88, .12, h), dark: hexOf(.25, .07, g) }[k] || main])) }; });
 }
 function render(cv, design, st) { const p = layout(design, st); paint(cv, p); return p; }
 const fontInfo = id => { const f = FONT[id]; return { font: f.postScript, hebrew: FONT[f.he].postScript }; };
-root.PW = { init, bestLift, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, photoPalettes, stops, canvas, fonts: () => Object.values(FONT) };
+root.PW = { init, bestLift, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, mainColors, harmonies, lch, hexOf, maxChroma, stops, canvas, fonts: () => Object.values(FONT) };
 })(window);
