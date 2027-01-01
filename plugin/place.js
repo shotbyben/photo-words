@@ -65,9 +65,9 @@ async function clear(doc) {
 /* ---------- one element at a time ---------- */
 const box = l => { const b = l.boundsNoEffects; return { x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top }; };
 const active = () => app.activeDocument.activeLayers[0];
-function runs(text, fonts, style, at = 0) { // Latin, Hebrew and Japanese letters each get their own font
+function runs(text, fonts, style, at = 0) { // Latin, Hebrew and Japanese letters each get their own font; digits, spaces and signs keep the design's font, as in the preview
   const out = []; let from = 0, now = null; const flush = to => { if (to > from) out.push({ _obj: 'textStyleRange', from: at + from, to: at + to, textStyle: { _obj: 'textStyle', fontPostScriptName: now === 'hebrew' ? fonts.hebrew : now === 'japanese' ? fonts.japanese : fonts.font, ...style, ...(now === 'japanese' ? { autoKern: en('autoKern', 'manual') } : {}) } }); from = to; };
-  for (let i = 0; i < text.length; i++) { if (/[\s\d.,:;!?'"()\-]/.test(text[i]) && now !== null) continue; const h = HEB.test(text[i]) ? 'hebrew' : CJK.test(text[i]) ? 'japanese' : 'latin'; if (now !== null && h !== now) flush(i); now = h; } flush(text.length); return out;
+  for (let i = 0; i < text.length; i++) { const h = HEB.test(text[i]) ? 'hebrew' : CJK.test(text[i]) ? 'japanese' : 'latin'; if (now !== null && h !== now) flush(i); now = h; } flush(text.length); return out;
 }
 async function textLayer(e, k) {
   const size = e.size * k, S = (z, track, more = {}) => ({ size: px(z), autoLeading: false, leading: px(e.leading * e.size * e.stretch * k), tracking: Math.round(track * 1000), verticalScale: 100 * e.stretch, horizontalScale: 100, autoKern: en('autoKern', 'metricsKern'), color: lab(e.color), ...more });

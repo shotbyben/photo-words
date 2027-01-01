@@ -186,9 +186,9 @@ class Page {
   }
   /* lines that follow the outline of the person or thing, like a magazine; side: the edge of the column that stays straight */
   wrapAround(l, s, x, w, y, size) {
-    const t = this.st.subject && cover(this.st.subject, this.st.ratio), f = this.frame, lh = (l.leading || 1.3) * size, right = (l.align ?? 0) > .5, words = units(s), out = [], gap = l.gap || 18; let i = 0;
+    const t = this.st.subject && cover(this.st.subject, this.st.ratio), f = this.frame, lh = (l.leading || 1.3) * size, right = (l.align ?? 0) > .5, words = s.split('\n').flatMap(t => units(t).map((q, i) => ({ ...q, first: !i }))), out = [], gap = l.gap || 18; let i = 0;
     const room = n => { if (!t) return w; const a = Math.max(0, (y + n * lh - size * .2 - f[1]) / f[3] * t.h | 0), b = Math.min(t.h - 1, (y + n * lh + size - f[1]) / f[3] * t.h | 0); let m = w; for (let r = a; r <= b; r++) for (let u = 0; u < w; u += 4) { const X = right ? x + w - u : x + u, c = (X - f[0]) / f[2] * t.w | 0; if (c >= 0 && c < t.w && t.d[(r * t.w + c) * 4 + 3] > 110) { m = Math.min(m, u - gap); break; } } return m < w * .3 ? 0 : m; };
-    for (let n = 0; i < words.length && n < 60; n++) { const m = room(n); let cur = ''; const add = () => (cur ? cur + words[i].sp : '') + words[i].t; while (i < words.length && line(add(), l.font, l.tracking).w * size <= m) { cur = add(); i++; } if (!cur && m >= w * .98) cur = words[i++].t; out.push(cur); } return out;
+    for (let n = 0; i < words.length && n < 60; n++) { const m = room(n); let cur = ''; const add = () => (cur ? cur + words[i].sp : '') + words[i].t; while (i < words.length && !(cur && words[i].first) && line(add(), l.font, l.tracking).w * size <= m) { cur = add(); i++; } if (!cur && m >= w * .98) cur = words[i++].t; out.push(cur); } return out;
   }
   wrap(s, f, w, ls) { const out = []; for (const para of s.split('\n')) { let cur = ''; for (const q of units(para)) { const t = cur ? cur + q.sp + q.t : q.t; if (cur && line(t, f, ls).w > w) { out.push(cur); cur = q.t; } else cur = t; } out.push(cur); } return out; }
   /* small print in a column */
