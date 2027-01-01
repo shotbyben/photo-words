@@ -2,7 +2,7 @@
   "manifestVersion": 5,
   "id": "com.shotbyben.photowords",
   "name": "Photo Words",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "main": "index.html",
   "host": { "app": "PS", "minVersion": "26.0.0" },
   "entrypoints": [
