@@ -1,0 +1,140 @@
+{
+  "id": "skyword",
+  "name": "Word of sky",
+  "new": true,
+  "cut": "subject",
+  "fields": [
+    {"id": "big", "label": "Title", "sample": "PERU"},
+    {"id": "a", "label": "Left text", "sample": "We came for the mountain and stayed for the road to it. Every bend had a dog, a truck and somebody waving. Nobody asked where we were going"},
+    {"id": "b", "label": "Right text", "sample": "Lunch was bread and a tin of fish on the warm hood. The wind took the map first, then the hat, and after that there was nothing left to lose but time"},
+    {"id": "two", "label": "Small word", "sample": "Andes"},
+    {"id": "c", "label": "Number", "sample": "01"}
+  ],
+  "palettes": [
+    {"main":"#3f93c4","ink":"#3f93c4","paper":"#fbf4e2"},
+    {"main":"#e8743b","ink":"#2a221b","paper":"#f3e3cf"},
+    {"main":"#f5d68a","ink":"#f0e6d2","paper":"#1d2a33"},
+    {"main":"#f6eedd","ink":"#f6eedd","paper":"#7a2a1e"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "sheet",
+      "type": "sheet",
+      "name": "Paper",
+      "color": "paper",
+      "texture": 0.5
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Title",
+      "field": "big",
+      "font": "anton",
+      "x": 500,
+      "y": "top",
+      "anchorX": 0.5,
+      "anchorY": "top",
+      "tracking": -0.005,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main",
+      "depth": "behind",
+      "punch": true,
+      "tint": 0,
+      "fitWidth": 690,
+      "maxHeight": "H*0.24",
+      "lines": 1,
+      "case": "upper"
+    },
+    {
+      "id": "window",
+      "type": "window",
+      "name": "Photo window",
+      "rect": [95,"max(H*0.5,min(H*0.68,subject.y+subject.h*0.5))",810,"H-max(62,H*0.05)-max(H*0.5,min(H*0.68,subject.y+subject.h*0.5))"]
+    },
+    {
+      "id": "a",
+      "type": "paragraph",
+      "name": "Left text",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 21.5,
+      "x": 95,
+      "y": "big.y+big.h+26",
+      "width": 400,
+      "leading": 1.16,
+      "tracking": 0,
+      "color": "main",
+      "around": true,
+      "gap": 20,
+      "align": 0,
+      "until": "max(H*0.5,min(H*0.68,subject.y+subject.h*0.5))-70",
+      "same": ["b"]
+    },
+    {
+      "id": "b",
+      "type": "paragraph",
+      "name": "Right text",
+      "field": "b",
+      "font": "instrument-sans-semibold",
+      "size": 21.5,
+      "x": 505,
+      "y": "big.y+big.h+26",
+      "width": 400,
+      "leading": 1.16,
+      "tracking": 0,
+      "color": "main",
+      "around": true,
+      "gap": 20,
+      "align": 1,
+      "until": "max(H*0.5,min(H*0.68,subject.y+subject.h*0.5))-70",
+      "same": ["a"]
+    },
+    {
+      "id": "two",
+      "type": "text",
+      "name": "Small word",
+      "field": "two",
+      "font": "league-spartan-black",
+      "size": 50,
+      "x": 95,
+      "y": "max(H*0.5,min(H*0.68,subject.y+subject.h*0.5))-12",
+      "anchorX": 0,
+      "anchorY": "bottom",
+      "tracking": -0.03,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main",
+      "depth": "behind"
+    },
+    {
+      "id": "c",
+      "type": "text",
+      "name": "Number",
+      "field": "c",
+      "font": "league-spartan-black",
+      "size": 50,
+      "x": 905,
+      "y": "max(H*0.5,min(H*0.68,subject.y+subject.h*0.5))-12",
+      "anchorX": 1,
+      "anchorY": "bottom",
+      "tracking": -0.03,
+      "leading": 1,
+      "stretch": 1,
+      "color": "main",
+      "depth": "behind",
+      "opacity": 0.45
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.3
+    }
+  ]
+}

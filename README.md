@@ -1,11 +1,12 @@
 # Photo Words
 
-A free Photoshop panel that puts designed words on a photo. It has 29 designs. You see each one on your own photo, type your words in English or Hebrew, adjust any part, and place it.
+A free Photoshop panel that puts designed words on a photo. It has 36 designs. You see each one on your own photo, type your words in English or Hebrew, adjust any part, and place it.
 
 - The words become real Photoshop layers in one group above the photo. The photo's own layer is not changed, scaled or recolored.
 - Straight text stays editable text. Words that are bent along a curve become vector shapes. To change those, type in the panel and press Update.
 - Effects that change how the photo looks (grain, darker edges, black and white) are off until you turn them on, and sit on their own layers.
 - Designs with paper around the photo make the canvas larger. They do not shrink the photo.
+- Designs with paper over the photo (30 to 36) cover part of it with a paper layer. Photoshop finds the person or the sky, and the person stands in front of the paper. Windows and words can be holes that show the photo. Hide the "Paper" group and the whole photo is there.
 - Save a full-size TIFF, PNG or JPEG copy in the document's own color profile. TIFF and PNG lose nothing. A JPEG is compressed again when it is saved.
 
 Needs Photoshop 2025 (26.0) or later.

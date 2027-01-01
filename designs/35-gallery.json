@@ -1,0 +1,177 @@
+{
+  "id": "gallery",
+  "name": "Quiet gallery",
+  "new": true,
+  "cut": "subject",
+  "vars": [["ww", "if(H<900,230,400)"], ["wx", "max(if(H<900,60,110),min(if(H<900,600,560),subject.x+subject.w/2-ww/2))"], ["cr", "if(H<900,H*0.42,330)"], ["cy", "if(H<900,H*0.55,H*0.52)"]],
+  "fields": [
+    {"id": "big", "label": "Title", "sample": "MORNING\nSWIM"},
+    {"id": "two", "label": "Line under", "sample": "The water was still asleep"},
+    {"id": "a", "label": "Top left", "sample": "Summer notes"},
+    {"id": "b", "label": "Top right", "sample": "Vol. 01"},
+    {"id": "c", "label": "Right words", "sample": "Salt\nStone\nSilence\nSun"},
+    {"id": "line", "label": "Bottom left", "sample": "A day with\nnothing in it"}
+  ],
+  "palettes": [
+    {"main":"#2b2618","second":"#b39a4f","ink":"#4d4738","paper":"#f2eeea"},
+    {"main":"#23364a","second":"#8fa9ba","ink":"#3c4c5c","paper":"#eaf0f1"},
+    {"main":"#f4ead8","second":"#c79c55","ink":"#d9cdb8","paper":"#2a2622"},
+    {"main":"#5b2018","second":"#c9785a","ink":"#6a4338","paper":"#f5e3d8"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "sheet",
+      "type": "sheet",
+      "name": "Paper",
+      "color": "paper",
+      "texture": 0.5
+    },
+    {
+      "id": "window",
+      "type": "window",
+      "name": "Photo window",
+      "rect": ["wx","if(H<900,H*0.04,max(H*0.235,H*0.075+290))","ww","H"]
+    },
+    {
+      "id": "arcs",
+      "type": "drawing",
+      "name": "Thin circle",
+      "color": "second",
+      "width": 1.7,
+      "depth": "behind",
+      "strokes": [{"along":{"steps":60,"x":"wx+ww/2+cr*cos(3.25+u*1.45)","y":"cy+cr*sin(3.25+u*1.45)"}},{"along":{"steps":40,"x":"wx+ww/2+cr*cos(2.1+u*0.75)","y":"cy+cr*sin(2.1+u*0.75)"}}]
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Title",
+      "field": "big",
+      "font": "cormorant-italic",
+      "size": 118,
+      "x": "if(H<900,if(wx>330,46,wx+ww+60),46)",
+      "y": "if(H<900,H*0.25,H*0.075)",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": -0.035,
+      "leading": 0.86,
+      "stretch": 1,
+      "color": "main",
+      "case": "upper",
+      "maxWidth": "if(H<900,if(wx>330,wx-76,min(460,760-wx-ww)),700)",
+      "lines": 0
+    },
+    {
+      "id": "two",
+      "type": "text",
+      "name": "Line under",
+      "field": "two",
+      "font": "instrument-sans-semibold",
+      "size": 15.5,
+      "x": "big.x+6",
+      "y": "big.y+big.h+28",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0.2,
+      "leading": 1,
+      "stretch": 1,
+      "color": "ink",
+      "case": "upper",
+      "maxWidth": "if(H<900,260,600)"
+    },
+    {
+      "id": "rule",
+      "type": "drawing",
+      "name": "Short line",
+      "color": "second",
+      "width": 2,
+      "strokes": [{"points":[["big.x+6","two.y+two.h+26"],["big.x+62","two.y+two.h+26"]]}]
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Top left",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 15.5,
+      "x": 52,
+      "y": "if(H<900,H*0.05,H*0.035)",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0.24,
+      "leading": 1,
+      "stretch": 1,
+      "color": "ink",
+      "case": "upper",
+      "when": "if(H<900,wx>240,1)"
+    },
+    {
+      "id": "b",
+      "type": "text",
+      "name": "Top right",
+      "field": "b",
+      "font": "instrument-sans-semibold",
+      "size": 15.5,
+      "x": 948,
+      "y": "if(H<900,H*0.05,H*0.035)",
+      "anchorX": 1,
+      "anchorY": "top",
+      "tracking": 0.24,
+      "leading": 1,
+      "stretch": 1,
+      "color": "ink",
+      "case": "upper"
+    },
+    {
+      "id": "c",
+      "type": "text",
+      "name": "Right words",
+      "field": "c",
+      "font": "instrument-sans-semibold",
+      "size": 15.5,
+      "x": 948,
+      "y": "if(H<900,H*0.28,H*0.1)",
+      "anchorX": 1,
+      "anchorY": "top",
+      "tracking": 0.24,
+      "leading": 2.1,
+      "stretch": 1,
+      "color": "ink",
+      "case": "upper"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Bottom left",
+      "field": "line",
+      "font": "cormorant-italic",
+      "size": 33,
+      "x": "if(wx>270,70,wx+ww+58)",
+      "y": "H*0.95",
+      "anchorX": 0,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1.05,
+      "stretch": 1,
+      "color": "ink"
+    },
+    {
+      "id": "mark",
+      "type": "drawing",
+      "name": "Side line",
+      "color": "second",
+      "width": 2,
+      "strokes": [{"points":[["line.x-18","H*0.95-62"],["line.x-18","H*0.95"]]}]
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.3
+    }
+  ]
+}

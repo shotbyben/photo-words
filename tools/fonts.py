@@ -41,6 +41,12 @@ gloock|Gloock|frank-ruhl-bold
 federo|Federo|bellefair
 urbanist-extrabold-italic|Urbanist:ital,wght@1,800|rubik-black
 urbanist-extralight|Urbanist:wght@200|heebo-medium
+league-spartan-black|League Spartan:wght@900|rubik-black
+yellowtail|Yellowtail|chef-kisses-script,solitreo
+mr-dafoe|Mr Dafoe|chef-kisses-script,solitreo
+sofia-sans-extra-condensed-light-italic|Sofia Sans Extra Condensed:ital,wght@1,300|heebo-medium
+cormorant-italic|Cormorant:ital,wght@1,500|bellefair
+anton|Anton|karantina-bold
 bellefair|Bellefair|
 frank-ruhl-bold|Frank Ruhl Libre:wght@700|
 rubik-black|Rubik:wght@900|

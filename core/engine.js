@@ -120,9 +120,15 @@ class Page {
   look(n) {
     const v = this.loop?.[n]; if (v !== undefined) return v; if (this.vars.has(n)) return this.vars.get(n)(this.env);
     if (n === 'H') return this.H; if (n === 'pi') return Math.PI; const m = this.H > 1500 ? 150 : Math.min(62, this.H * .07); if (n === 'top') return m; if (n === 'bottom') return this.H - m;
-    const [id, p] = n.split('.'); if (p === 'light') return light(this.color(id)); const l = this.byId[id]; if (!l) throw Error('Unknown name ' + n);
+    const [id, p] = n.split('.'); if (id === 'subject') return this.subject()[p]; if (p === 'light') return light(this.color(id)); const l = this.byId[id]; if (!l) throw Error('Unknown name ' + n);
     if (p === 'none') return this.text(l) ? 0 : 1; if (p === 'words') return wordsOf(this.text(l)).length; if (p === 'breaks') return this.text(l).includes('\n') ? 1 : 0; if (p === 'rtl') return HEB.test(this.text(l)) ? 1 : 0; if (p === 'unit') return line(this.text(l).replace(/\s+/g, ' '), l.font, l.tracking).w;
     const b = this.refs[id]; if (!b) throw Error(n + ' is used before it is drawn'); return b[p] ?? 0;
+  }
+  /* where the person or thing is, in design units; horizon: how far down the sky reaches, when the sky was looked for */
+  subject() {
+    if (this.who) return this.who; const s = this.st.subject, f = this.frame; if (s) { const t = cover(s, this.st.ratio), cols = new Array(t.w).fill(0), rows = new Array(t.h).fill(0), first = new Array(t.w).fill(t.h); let all = 0; for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) if (t.d[(y * t.w + x) * 4 + 3] > 127) { cols[x]++; rows[y]++; all++; if (first[x] > y) first[x] = y; }
+      const edge = (a, min) => [a.findIndex(v => v >= min), a.findLastIndex(v => v >= min) + 1]; if (all > t.w * t.h * .004) { const [x0, x1] = edge(cols, Math.max(2, t.h * .015)), [y0, y1] = edge(rows, 2); first.sort((a, b) => a - b); if (x0 >= 0 && y0 >= 0) return this.who = { on: 1, x: f[0] + x0 / t.w * f[2], y: f[1] + y0 / t.h * f[3], w: (x1 - x0) / t.w * f[2], h: (y1 - y0) / t.h * f[3], horizon: f[1] + first[t.w >> 1] / t.h * f[3] }; } }
+    return this.who = { on: 0, x: 310, y: this.H * .3, w: 380, h: this.H * .6, horizon: this.H * .55 };
   }
   num(v, d = 0) { return v == null ? d : typeof v === 'number' ? v : compile(v)(this.env); }
   nums(a) { return a.map(v => this.num(v)); }
@@ -146,7 +152,7 @@ class Page {
   }
   readable(l, color) { return this.st.adjust?.[l.id]?.color ? color : this.st.swap?.[l.id] || color; }
   style(l) {
-    const e = { color: this.readable(l, this.color(l.color)) }; if (l.outline) { e.outline = l.outline; e.outlineColor = l.outlineColor ? this.color(l.outlineColor) : e.color; } if (l.outlineOnly) e.outlineOnly = true; if (l.wear) e.wear = l.wear;
+    const e = { color: this.readable(l, this.color(l.color)) }; if (l.outline) { e.outline = l.outline; e.outlineColor = l.outlineColor ? this.color(l.outlineColor) : e.color; } if (l.outlineOnly) e.outlineOnly = true; if (l.punch) { e.punch = true; e.tint = l.tint || 0; } if (l.wear) e.wear = l.wear;
     if (l.shadow && (this.st.shadows || this.st.adjust?.[l.id]?.shadow != null)) { e.shadow = l.shadow; e.shadowBlur = l.shadowBlur || 26; } return e;
   }
   add(e) {
@@ -166,11 +172,18 @@ class Page {
       rows: L.map((a, i) => ({ a, x: (w - a.w * size) * align * p.s - a.l * size * p.s, y: (asc + i * lh) * size * p.s })) });
     return b;
   }
+  /* lines that follow the outline of the person or thing, like a magazine; side: the edge of the column that stays straight */
+  wrapAround(l, s, x, w, y, size) {
+    const t = this.st.subject && cover(this.st.subject, this.st.ratio), f = this.frame, lh = (l.leading || 1.3) * size, right = (l.align ?? 0) > .5, words = s.split(/\s+/), out = [], gap = l.gap || 18; let i = 0;
+    const room = n => { if (!t) return w; const a = Math.max(0, (y + n * lh - size * .2 - f[1]) / f[3] * t.h | 0), b = Math.min(t.h - 1, (y + n * lh + size - f[1]) / f[3] * t.h | 0); let m = w; for (let r = a; r <= b; r++) for (let u = 0; u < w; u += 4) { const X = right ? x + w - u : x + u, c = (X - f[0]) / f[2] * t.w | 0; if (c >= 0 && c < t.w && t.d[(r * t.w + c) * 4 + 3] > 110) { m = Math.min(m, u - gap); break; } } return m < w * .3 ? 0 : m; };
+    for (let n = 0; i < words.length && n < 60; n++) { const m = room(n); let cur = ''; while (i < words.length && line(cur ? cur + ' ' + words[i] : words[i], l.font, l.tracking).w * size <= m) cur = cur ? cur + ' ' + words[i++] : words[i++]; if (!cur && m >= w * .98) cur = words[i++]; out.push(cur); } return out;
+  }
   wrap(s, f, w, ls) { const out = []; for (const para of s.split('\n')) { let cur = ''; for (const word of para.split(/\s+/)) { const t = cur ? cur + ' ' + word : word; if (cur && line(t, f, ls).w > w) { out.push(cur); cur = word; } else cur = t; } out.push(cur); } return out; }
   /* small print in a column */
   paragraphLayer(l) {
-    const s = this.text(l), x = this.num(l.x), w = this.num(l.width), size = this.num(l.size), y = this.num(l.y); if (!s) return { x, y, w, h: 0 };
-    const lines = this.wrap(s, l.font, w / size, l.tracking), lh = (l.leading || 1.3) * size, h = (lines.length - 1) * lh + size * .75, b = { x, y: y - h * ANCHOR[l.anchorY || 'top'], w, h, size }, p = this.place(l, b, l.rotation), rows = [];
+    const s = this.text(l), x = this.num(l.x), w = this.num(l.width), y = this.num(l.y); let size = this.num(l.size); if (!s) return { x, y, w, h: 0 };
+    if (l.around && l.until) for (const q of [l, ...(l.same || []).map(i => this.byId[i])]) { const t = this.text(q), X = this.num(q.x), W = this.num(q.width), end = this.num(l.until), least = this.num(l.size) * .76; while (t && size > least && y + this.wrapAround(q, t, X, W, y, size).length * l.leading * size > end) size *= .96; } // smaller letters before the words run past the end, the same in both columns
+    const lines = l.around ? this.wrapAround(l, s, x, w, y, size) : this.wrap(s, l.font, w / size, l.tracking), lh = (l.leading || 1.3) * size, h = (lines.length - 1) * lh + size * .75, b = { x, y: y - h * ANCHOR[l.anchorY || 'top'], w, h, size }, p = this.place(l, b, l.rotation), rows = [];
     lines.forEach((t, i) => { const yy = (size * .75 + i * lh) * p.s, ws = t.split(/\s+/), rtl = HEB.test(t), z = size * p.s;
       if (l.justify && ws.length > 1 && (i < lines.length - 1 || l.justify === 'all')) { const m = ws.map(q => line(q, l.font, l.tracking)), gap = (p.w - m.reduce((a, q) => a + q.w * z, 0)) / (ws.length - 1); let at = rtl ? p.w : 0; m.forEach(a => { if (rtl) at -= a.w * z; rows.push({ a, x: at - a.l * z, y: yy }); at += rtl ? -gap : a.w * z + gap; }); }
       else { const a = line(t, l.font, l.tracking), al = l.align ?? (rtl ? 1 : 0); rows.push({ a, x: (p.w - a.w * z) * al - a.l * z, y: yy }); } });
@@ -199,7 +212,7 @@ class Page {
       const bend = (px, py) => { const u = (px - L) / (R - L), v = (py - T) / (B - T), y0 = at(top, u), y1 = at(bot, u); return [x + u * w, y0 + v * (y1 - y0)]; }; for (const q of g.letters) if (q.path.length) glyphs.push(map(pieces(q.path, (R - L) / 60), bend)); X0 = Math.min(X0, x); X1 = Math.max(X1, x + w); Y0 = Math.min(Y0, ...top); Y1 = Math.max(Y1, ...bot); });
     this.loop = null; return this.glyphShape(l, glyphs, { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0 });
   }
-  glyphShape(l, glyphs, b) { const p = this.place(l, b, l.rotation), a = (l.rotation || 0) * Math.PI / 180, C = Math.cos(a) * p.s, S = Math.sin(a) * p.s, mx = b.x + b.w / 2, my = b.y + b.h / 2, f = (x, y) => [p.cx + (x - mx) * C - (y - my) * S, p.cy + (x - mx) * S + (y - my) * C]; this.add({ kind: 'shape', letters: true, ...this.base(l), fill: this.readable(l, this.color(l.color)), ...(l.wear ? { wear: l.wear } : {}), parts: glyphs.map(g => map(g, f)) }); return b; }
+  glyphShape(l, glyphs, b) { const p = this.place(l, b, l.rotation), a = (l.rotation || 0) * Math.PI / 180, C = Math.cos(a) * p.s, S = Math.sin(a) * p.s, mx = b.x + b.w / 2, my = b.y + b.h / 2, f = (x, y) => [p.cx + (x - mx) * C - (y - my) * S, p.cy + (x - mx) * S + (y - my) * C]; this.add({ kind: 'shape', letters: true, ...this.base(l), fill: this.readable(l, this.color(l.color)), ...(l.punch ? { punch: true, tint: l.tint || 0 } : {}), ...(l.wear ? { wear: l.wear } : {}), parts: glyphs.map(g => map(g, f)) }); return b; }
   /* words along a curve */
   pathLayer(l) {
     const s = this.text(l).replace(/\s+/g, ' '); if (!s) return { x: 0, y: 0, w: 0, h: 0 }; const N = 200, pts = []; let len = 0; for (let i = 0; i <= N; i++) { this.loop = { u: i / N }; const q = [this.num(l.pathX), this.num(l.pathY)]; if (i) len += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]); pts.push([...q, len]); } this.loop = null;
@@ -207,6 +220,24 @@ class Page {
     for (const q of g.letters) { const mid = from + (q.x + q.w / 2) * size; let j = pts.findIndex(p => p[2] >= mid); if (j < 1) j = 1; const A = pts[j - 1], B = pts[j], u = (mid - A[2]) / (B[2] - A[2] || 1), a = Math.atan2(B[1] - A[1], B[0] - A[0]), C = Math.cos(a), S = Math.sin(a), ox = A[0] + (B[0] - A[0]) * u, oy = A[1] + (B[1] - A[1]) * u; if (q.path.length) glyphs.push(map(cubics(q.path), (x, y) => { const X = (x - q.x - q.w / 2) * size, Y = y * size; return [ox + X * C - Y * S, oy + X * S + Y * C]; })); }
     const X = pts.map(p => p[0]), Y = pts.map(p => p[1]), x = Math.min(...X) - size * .4, y = Math.min(...Y) - size * .5; return this.glyphShape(l, glyphs, { x, y, w: Math.max(...X) + size * .4 - x, h: Math.max(...Y) + size * .4 - y });
   }
+  /* each letter stands on a tall strip, and the strips share the width */
+  columnsLayer(l) {
+    const s = this.text(l).replace(/\s+/g, ''), x = this.num(l.x), y = this.num(l.y), w = this.num(l.width), h = this.num(l.height), b = { x, y, w, h }; if (!s) return { ...b, w: 0, h: 0 }; const g = letters(s, l.font).letters.filter(q => q.path.length), n = g.length; if (!n) return b; const gap = Math.min(l.gap, w / n * .2), cw = (w - gap * (n - 1)) / n, lh = Math.min(this.num(l.letter), cw * 2.1);
+    const glyphs = g.map((q, i) => { let L = 1e9, R = -1e9, T = 1e9, B = -1e9; for (const c of q.path) for (let j = 1; j < c.length; j += 2) { L = Math.min(L, c[j]); R = Math.max(R, c[j]); T = Math.min(T, c[j + 1]); B = Math.max(B, c[j + 1]); } const X = x + i * (cw + gap), k = Math.min(1, (R - L) / (B - T) * lh * 2.2 / cw), u = X + (cw - cw * k) / 2; return map(cubics(q.path), (a, c) => [u + (a - L) / (R - L) * cw * k, y + (c - T) / (B - T) * (lh + 1)]); });
+    const o = this.move(l), cx = x + w / 2, cy = y + h / 2; this.glyphShape(l, glyphs, b); this.add({ kind: 'shape', ...this.base(l), name: l.name + ', strips', fill: this.color(l.color), ...(l.punch ? { punch: true, tint: l.tint || 0 } : {}), parts: glyphs.map((_, i) => map(rectangle(x + i * (cw + gap), y + lh, cw, h - lh), (a, c) => [cx + (a - cx) * o.s + o.x, cy + (c - cy) * o.s + o.y])) }); return b;
+  }
+  /* every letter turned and sized by itself, like cut paper */
+  jumbleLayer(l) {
+    let s = this.text(l).replace(/\s+/g, ' '); if (!s) return { x: 0, y: this.num(l.y), w: 0, h: 0 }; const turn = [-14, 10, -11, 7, 5, -8, 16, -6, 9], scale = [1.22, .84, 1.16, 1.02, .88, 1.1, 1.26, .9, 1.06], rise = [.06, -.24, -.02, -.16, -.22, -.14, .08, -.1, 0]; if (l.mix && (l.case || 'none') === 'none') s = [...s].map((c, i) => ([0, 2, 3, 5, 6, 8].includes(i % 9) ? c.toUpperCase() : c.toLowerCase())).join('');
+    const g = letters(s, l.font).letters, ink = g.map(q => { let L = 1e9, R = -1e9, T = 1e9, B = -1e9; for (const c of q.path) for (let j = 1; j < c.length; j += 2) { L = Math.min(L, c[j]); R = Math.max(R, c[j]); T = Math.min(T, c[j + 1]); B = Math.max(B, c[j + 1]); } return { L, R, T, B }; }), made = []; let at = 0, X0 = 1e9, X1 = -1e9, Y0 = 1e9, Y1 = -1e9;
+    g.forEach((q, i) => { if (!q.path.length) { at += .22; return; } const z = scale[i % 9], k = ink[i], a = turn[i % 9] * Math.PI / 180, C = Math.cos(a) * z, S = Math.sin(a) * z, mx = (k.L + k.R) / 2, my = (k.T + k.B) / 2, w = (k.R - k.L) * z, px = at + w / 2, py = -rise[i % 9] + my; at += w * .9; const p = map(cubics(q.path), (x, y) => { const u = px + (x - mx) * C - (y - my) * S, v = py + (x - mx) * S + (y - my) * C; X0 = Math.min(X0, u); X1 = Math.max(X1, u); Y0 = Math.min(Y0, v); Y1 = Math.max(Y1, v); return [u, v]; }); made.push(p); });
+    const size = Math.min(this.num(l.fitWidth) / (X1 - X0), this.num(l.maxHeight) / (Y1 - Y0)), w = (X1 - X0) * size, h = (Y1 - Y0) * size, x = this.num(l.x) - w / 2, y = this.num(l.y); return this.glyphShape(l, made.map(p => map(p, (u, v) => [x + (u - X0) * size, y + (v - Y0) * size])), { x, y, w, h });
+  }
+  /* A sheet of paper over the photo. Windows and words with "punch" are holes in it, and the person stands in front of it. */
+  sheetLayer(l) { const r = l.rect ? this.nums(l.rect) : this.full, e = { ...this.base(l), sheet: true }; if (l.rect && r[0] === 0 && r[2] === 1000) { r[0] = this.full[0]; r[2] = this.full[2]; if (r[1] === 0) { r[3] -= this.full[1]; r[1] = this.full[1]; } } this.add({ kind: 'sheet', ...e, color: this.color(l.color), parts: [rectangle(...r)], all: !l.rect }); if (l.texture) this.add({ kind: 'grain', ...e, name: 'Paper texture', strength: l.texture, parts: [rectangle(...r)] }); }
+  windowLayer(l) { const [x, y, w, h] = this.nums(l.rect), b = { x, y, w, h }, p = this.place(l, b); this.add({ kind: 'shape', ...this.base(l), fill: '#8c8477', punch: true, tint: 0, parts: [l.shape === 'arch' ? arch(p.x, p.y, p.w, p.h) : rectangle(p.x, p.y, p.w, p.h)] }); return b; }
+  /* squares of the photo in one flat color each */
+  mosaicLayer(l) { const c = l.cell, f = this.full, r = seeded(l.seed || 4), q = this.subject(), cells = [], cx = q.x + q.w / 2, cy = q.y + Math.min(q.h * .3, q.w * .45), R = Math.max(150, q.w * .48); for (let y = 0; y * c < f[3]; y++) for (let x = 0; x * c < f[2]; x++) { const d = Math.hypot(f[0] + x * c + c / 2 - cx, (f[1] + y * c + c / 2 - cy) * .8) / R; if (r() < l.amount * Math.max(0, 1.25 - d) ** 1.2) cells.push([x, y]); } this.add({ kind: 'mosaic', ...this.base(l), cell: c, cells }); }
   /* a sentence with its words thrown around the photo */
   scatterLayer(l) {
     const w = wordsOf(this.text(l)).slice(0, l.maxWords); if (!w.length) return { x: 0, y: 0, w: 0, h: 0 }; const rows = [], per = w.length > 6 ? 2 : 1; for (let i = 0; i < w.length; i += per) rows.push(w.slice(i, i + per)); const heb = HEB.test(w.join('')), y0 = this.num(l.top), y1 = this.num(l.bottom), step = rows.length > 1 ? (y1 - y0) / (rows.length - 1) : 0, size = Math.min(l.maxSize, Math.max(Math.min(l.minSize, this.H * .1), (step || l.maxSize) * .98)), A = [.02, .5, .14, .62, 0, .36, .1], B = [.62, .9, .72, .97, .58, .84, .7];
@@ -232,7 +263,7 @@ class Page {
     let x = 1e9, y = 1e9, r = -1e9, d = -1e9; for (const p of all) for (const c of p) for (let i = 1; i < c.length; i += 2) { x = Math.min(x, c[i]); r = Math.max(r, c[i]); y = Math.min(y, c[i + 1]); d = Math.max(d, c[i + 1]); } const b = { x, y, w: r - x, h: d - y }, mx = x + b.w / 2, my = y + b.h / 2; this.place(l, b);
     for (const s of sets.values()) this.add({ kind: 'shape', ...this.base(l), ...s, ...(s.width ? { width: s.width * o.s } : {}), parts: s.parts.map(p => map(p, (a, q) => [mx + (a - mx) * o.s + o.x, my + (q - my) * o.s + o.y])) }); return b;
   }
-  swatchesLayer(l) { const [x, y, w, h] = this.nums(l.rect), b = { x, y, w, h }, p = this.place(l, b), c = photoColors(this.st.photo), n = c.length; c.forEach((fill, i) => this.add({ kind: 'shape', ...this.base(l), name: l.name + ' ' + (i + 1), fill, parts: [rectangle(p.x + p.w / n * i, p.y, p.w / n, p.h)] })); return b; }
+  swatchesLayer(l) { const [x, y, w, h] = this.nums(l.rect), b = { x, y, w, h }, p = this.place(l, b), c = photoColors(this.st.photo), n = c.length; if (l.shape === 'dots') c.forEach((fill, i) => this.add({ kind: 'shape', ...this.base(l), name: l.name + ' ' + (i + 1), fill, parts: [ellipse(p.x + p.h / 2 + (p.w - p.h) / (n - 1) * i, p.y + p.h / 2, p.h / 2, p.h / 2)] })); else c.forEach((fill, i) => this.add({ kind: 'shape', ...this.base(l), name: l.name + ' ' + (i + 1), fill, parts: [rectangle(p.x + p.w / n * i, p.y, p.w / n, p.h)] })); return b; }
   fillLayer(l) {
     if (l.effect && !this.st.effects) return; const r = this.nums(l.rect); if (l.id === 'paper') { const f = this.frame, hole = this.photoLayer.shape === 'arch' ? arch(...f) : rectangle(...f); this.add({ kind: 'shape', ...this.base(l), fill: this.color(l.color), parts: [[...rectangle(...r), ...hole]] }); return; }
     const over = r[0] === 0 && r[2] === 1000 && r[3] === this.H ? this.full : r; this.add({ kind: 'shape', ...this.base(l), fill: this.color(l.color), ...(l.blend ? { blend: l.blend } : {}), parts: [l.except ? [...rectangle(...over), ...rectangle(...this.nums(l.except))] : rectangle(...over)] });
@@ -244,12 +275,15 @@ class Page {
   }
   run() {
     for (const l of this.layers) {
-      const fx = { shade: 1, glow: 1, grain: 1, blur: 1 }[l.type]; if (fx && !this.st.effects) continue; const mark = this.out.length, off = l.hidden || (l.when != null && !(this.num(l.when) > 0));
+      const fx = { shade: 1, glow: 1, grain: 1, blur: 1, mosaic: 1 }[l.type]; if (fx && !this.st.effects) continue; const mark = this.out.length, off = l.hidden || (l.when != null && !(this.num(l.when) > 0));
       let b; if (l.type === 'photo') this.photoLayer_(l); else if (l.type === 'fill') this.fillLayer(l);
       else if (l.type === 'shade') this.add({ kind: 'shade', ...this.base(l), from: this.num(l.from), to: this.num(l.to), strength: l.strength, color: l.color }); else if (l.type === 'glow') this.add({ kind: 'glow', ...this.base(l), x: this.num(l.x), y: this.num(l.y), inner: l.inner, outer: l.outer, strength: l.strength, color: l.color });
       else if (l.type === 'grain') this.add({ kind: 'grain', ...this.base(l), strength: l.strength }); else if (l.type === 'blur') { const r = this.nums(l.rect); this.add({ kind: 'blur', ...this.base(l), rect: r[2] === 1000 ? this.full : r, ...(l.except ? { except: this.nums(l.except) } : {}), amount: l.amount }); }
       else b = this[l.type + 'Layer'](l); if (b) this.refs[l.id] = b; if (off) { this.out.length = mark; delete this.boxes[l.id]; }
-    } return this;
+    }
+    /* the paper and its holes lie under everything else that is on the paper */
+    if (this.out.some(e => e.kind === 'sheet')) { const rank = e => (e.kind === 'tone' || e.kind === 'mosaic' ? 0 : e.kind === 'sheet' ? 1 : e.sheet ? 2 : e.punch ? 3 : 4); this.out = this.out.map((e, i) => [rank(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2]); } else for (const e of this.out) delete e.punch;
+    return this;
   }
 }
 
@@ -260,7 +294,13 @@ function paint(cv, page) {
   let c = cv.getContext('2d'); const F = page.full, k = cv.width / F[2], set = q => q.setTransform(k, 0, 0, k, -F[0] * k, -F[1] * k), p = page.st.photo, f = page.frame; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); set(c); c.imageSmoothingQuality = 'high';
   if (p) c.drawImage(p, ...f); else { c.fillStyle = '#8c8477'; c.fillRect(...f); }
   for (const e of page.out) {
-    c.save(); if (e.opacity != null) c.globalAlpha = e.opacity;
+    if (e.kind === 'sheet') { // paper, minus its holes, minus the person
+      const a = canvas(cv.width, cv.height), q = a.getContext('2d'), G = page.out.find(g => g.sheet && g.kind === 'grain'); set(q); q.fillStyle = e.color; q.beginPath(); e.parts.forEach(p => trace(q, p)); q.fill(); if (G) { q.save(); q.setTransform(1, 0, 0, 1, 0, 0); const s = Math.max(.6, k * .9); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = G.strength * .3; q.scale(s, s); q.fillStyle = q.createPattern(noise(), 'repeat'); q.globalCompositeOperation = 'overlay'; q.fillRect(0, 0, cv.width / s, cv.height / s); q.restore(); set(q); q.globalCompositeOperation = 'destination-in'; q.beginPath(); e.parts.forEach(p => trace(q, p)); q.fill(); }
+      q.globalCompositeOperation = 'destination-out'; for (const h of page.out) if (h.punch) { q.save(); if (h.kind === 'text') text(q, { ...h, shadow: 0 }, k); else { q.fillStyle = '#000'; for (const p of h.parts) { q.beginPath(); trace(q, p); q.fill('evenodd'); } } q.restore(); } if (page.st.subject && e.behind) q.drawImage(page.st.subject, ...f); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(a, 0, 0); c.restore(); continue;
+    }
+    if (e.sheet || (e.punch && !e.tint)) continue;
+    if (e.kind === 'mosaic') { if (p) { const s = e.cell, a = canvas(f[2] / s, f[3] / s), q = a.getContext('2d'); q.imageSmoothingQuality = 'high'; const m = canvas(a.width * 6, a.height * 6); m.getContext('2d').drawImage(p, 0, 0, m.width, m.height); q.drawImage(m, 0, 0, a.width, a.height); c.save(); c.imageSmoothingEnabled = false; for (const [x, y] of e.cells) if (x < a.width && y < a.height) c.drawImage(a, x, y, 1, 1, f[0] + x * s, f[1] + y * s, s + .5, s + .5); c.restore(); } continue; }
+    c.save(); if (e.opacity != null || e.punch) c.globalAlpha = (e.opacity ?? 1) * (e.punch ? e.tint : 1);
     const cut = e.behind && page.st.subject, worn = (e.wear || cut) && canvas(cv.width, cv.height), main = c; if (worn) { c = worn.getContext('2d'); set(c); }
     if (e.kind === 'text') text(c, e, k);
     else if (e.kind === 'shape') { if (e.blend) c.globalCompositeOperation = MODE[e.blend]; c.lineCap = c.lineJoin = 'round'; if (e.fill) for (const q of e.parts) { c.fillStyle = e.fill; c.beginPath(); trace(c, q); c.fill('evenodd'); } else { c.strokeStyle = e.stroke; c.lineWidth = e.width; c.beginPath(); for (const q of e.parts) trace(c, q); c.stroke(); } }
@@ -284,13 +324,16 @@ function text(c, e, k) {
 function contrast(design, st) { const p = layout(design, { ...st, effects: false, readable: false }); let sum = 0, area = 0; for (const l of p.layers) { const b = p.boxes[l.id], a = b && b.w * b.h; if (!a || !l.field || a < 9000) continue; sum += p.under(b, p.color(l.color)) * a; area += a; } return area ? sum / area : 1; }
 const tone = ([r, g, b]) => { const f = v => (v / 255) ** 2.2, y = .2126 * f(r) + .7152 * f(g) + .0722 * f(b); return y > .008856 ? 1.16 * Math.cbrt(y) - .16 : y * 9.03; };
 /* the design's own colors when they can be read on this photo, otherwise its set that reads best */
-function bestPalette(design, st) { if (!st.photo || design.layers.some(l => l.id === 'paper')) return 0; const s = design.palettes.map(colors => contrast(design, { ...st, colors })), top = Math.max(...s); return s[0] >= .2 ? 0 : s.indexOf(top); }
+function bestPalette(design, st) { if (!st.photo || design.layers.some(l => l.id === 'paper')) return 0; if (design.layers.some(l => l.type === 'sheet')) return paperFor(design, st); const s = design.palettes.map(colors => contrast(design, { ...st, colors })), top = Math.max(...s); return s[0] >= .2 ? 0 : s.indexOf(top); }
+const onPaper = d => d.layers.some(l => l.id === 'paper' || l.type === 'sheet');
+/* when the photo shows through the letters, the paper has to differ from that part of the photo */
+function paperFor(design, st) { if (!design.layers.some(l => l.punch)) return 0; /* (windows don't count) */ const p = new Page(design, { ...st, colors: design.palettes[0], effects: false }).run(), b = design.layers.filter(l => l.punch && p.boxes[l.id]).map(l => ({ ...p.boxes[l.id], ...(l.letter ? { h: p.num(l.letter) } : {}) })), s = design.palettes.map(c => Math.min(...b.map(q => p.under(q, c.paper)))); return !b.length || s[0] >= .2 ? 0 : s.indexOf(Math.max(...s)); }
 /* gives the page: boxes (for touching), out (every element), full (the whole picture), frame (the photo), H */
 function layout(design, st) { return depth(readableLayout(design, st)); }
 function readableLayout(design, st) {
-  const p = new Page(design, st).run(); if (!st.readable || p.framed || !st.photo) return p;
+  const p = new Page(design, st).run(); if (!st.readable || p.framed || !st.photo) return p; const paper = design.layers.some(l => l.type === 'sheet');
   /* words that would vanish in the photo turn cream or ink; parts in the same style change together */
-  const sets = {}, swap = {}; for (const l of p.layers) if (p.boxes[l.id] && ['text', 'paragraph', 'mixed', 'warp'].includes(l.type)) (sets[[l.font, l.size, l.color]] ??= []).push(l);
+  const sets = {}, swap = {}; for (const l of p.layers) if (p.boxes[l.id] && (!paper || l.onPhoto) && ['text', 'paragraph', 'mixed', 'warp'].includes(l.type)) (sets[[l.font, l.size, l.color]] ??= []).push(l);
   for (const set of Object.values(sets)) { const low = hex => Math.min(...set.map(l => p.under(p.boxes[l.id], hex))), now = low(p.color(set[0].color)), big = set.some(l => p.boxes[l.id].w * p.boxes[l.id].h > 30000); if (now >= (big ? .16 : .24) || (big && st.picked)) continue; const [c, v] = ['#f6eedd', '#17130f'].map(c => [c, low(c)]).sort((a, b) => b[1] - a[1])[0]; if (v > now + .08) for (const l of set) swap[l.id] = c; }
   return Object.keys(swap).length ? new Page(design, { ...st, swap }).run() : p;
 }
@@ -298,8 +341,9 @@ function readableLayout(design, st) {
    st.subject: a canvas as wide as the photo, opaque where the person or thing is. Big words go behind it, together with drawings
    in the same group, unless so much of a word would be covered that it can't be read. A part's own setting (depth) wins. */
 const covers = new WeakMap();
+function cover(s, ratio) { let t = covers.get(s); if (!t) { const w = 160, c = canvas(w, Math.max(1, w * ratio)), q = c.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(s, 0, 0, c.width, c.height); t = { w: c.width, h: c.height, d: q.getImageData(0, 0, c.width, c.height).data }; covers.set(s, t); } return t; }
 function hidden(page, b) {
-  const s = page.st.subject; let t = covers.get(s); if (!t) { const w = 160, c = canvas(w, Math.max(1, w * page.st.ratio)), q = c.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high'; q.drawImage(s, 0, 0, c.width, c.height); t = { w: c.width, h: c.height, d: q.getImageData(0, 0, c.width, c.height).data }; covers.set(s, t); }
+  const t = cover(page.st.subject, page.st.ratio);
   const f = page.frame; let sum = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) { const x = ((b.x + (i + .5) / 6 * b.w - f[0]) / f[2] * t.w) | 0, y = ((b.y + (j + .5) / 9 * b.h - f[1]) / f[3] * t.h) | 0; if (x >= 0 && y >= 0 && x < t.w && y < t.h) sum += t.d[(y * t.w + x) * 4 + 3]; } return sum / 54 / 255;
 }
 /* how much of each letter the subject would cover */
@@ -308,7 +352,7 @@ const isBig = (p, l) => ['text', 'mixed', 'warp'].includes(l.type) && p.out.some
 /* one letter in five or more may be mostly covered, never completely */
 const readsWell = a => a.filter(v => v > .55).length <= Math.max(a.length >= 5 ? 1 : 0, a.length * .13) && Math.max(0, ...a) < .82 && a.reduce((x, y) => x + y, 0) / (a.length || 1) < .34;
 function depth(p) {
-  p.behind = {}; if (!p.st.subject) return p;
+  p.behind = {}; if (p.out.some(e => e.kind === 'sheet')) { const buried = l => { if (!p.st.subject || p.st.adjust?.[l.id]?.depth || !isBig(p, l)) return false; const a = lettersHidden(p, l.id); return a.reduce((x, y) => x + y, 0) / (a.length || 1) > .66; }, front = new Set(p.layers.filter(buried).map(l => l.id)); /* a word that is mostly covered comes to the front */ for (const e of p.out) if (e.sheet || e.punch || (p.byId[e.id].depth === 'behind' && !front.has(e.id))) { e.behind = true; p.behind[e.id] = true; } return p; } if (!p.st.subject) return p;
   for (const l of p.layers) { const own = l.depth; if (!p.boxes[l.id] || own === 'front' || (own !== 'behind' && !(isBig(p, l) && readsWell(lettersHidden(p, l.id))))) continue; p.behind[l.id] = true; if (l.group) for (const q of p.layers) if (q.group === l.group && q.type === 'drawing') p.behind[q.id] = true; }
   for (const e of p.out) if (p.behind[e.id]) e.behind = true; return p;
 }
@@ -317,7 +361,7 @@ function headOf(p, b) { const f = p.frame; for (let i = 0; i < 90; i++) { const 
 /* How far to move words up or down for this subject: the big word to where the head stands in front of it, and small lines
    away from the body. Gives {part: distance}. Parts that were moved by hand stay where they are. */
 function bestLift(design, st) {
-  const big = design.layers.find(l => l.id === 'big'), out = {}, by = id => st.adjust?.[id]?.dy, make = lift => new Page(design, { ...st, readable: false, lift }).run(); if (!st.subject || design.layers.some(l => l.id === 'paper')) return out; const first = make({}), H = first.H, hit = (b, q, g = 0) => Math.min(b.x + b.w, q.x + q.w) - Math.max(b.x, q.x) > -g && Math.min(b.y + b.h, q.y + q.h) - Math.max(b.y, q.y) > -g;
+  const big = design.layers.find(l => l.id === 'big'), out = {}, by = id => st.adjust?.[id]?.dy, make = lift => new Page(design, { ...st, readable: false, lift }).run(); if (!st.subject || onPaper(design)) return out; const first = make({}), H = first.H, hit = (b, q, g = 0) => Math.min(b.x + b.w, q.x + q.w) - Math.max(b.x, q.x) > -g && Math.min(b.y + b.h, q.y + q.h) - Math.max(b.y, q.y) > -g;
   if (big && !big.group && !design.fixed && !by('big') && first.boxes.big && isBig(first, first.byId.big)) {
     const head = headOf(first, first.boxes.big); let top = -1e9; if (head != null) for (let i = -20; i <= 20; i++) {
       const lift = Math.round(i * .018 * H), p = make({ big: lift }), b = p.boxes.big, m = H * .035; if (i && (b.y < m || b.y + b.h > H - m)) continue; const a = lettersHidden(p, 'big'), mean = a.reduce((x, y) => x + y, 0) / (a.length || 1), u = (head - b.y) / b.h; let v = -Math.abs(i) * .02;
@@ -373,7 +417,7 @@ const leading = all => [...all].filter(x => x.C > .03).sort((a, b) => b.share * 
    set with color n of the harmony as the main one. */
 function harmonies(design, st, from) {
   const base = from ? { hex: from, h: lch(from)[2] } : leading(mainColors(st.photo)); if (!base) return []; const keys = Object.keys(design.palettes[0]), start = angleOf(base.h);
-  const page = new Page(design, { ...st, effects: false, readable: false }).run(), spots = page.layers.filter(l => l.field && page.boxes[l.id] && page.boxes[l.id].w * page.boxes[l.id].h > 9000), framed = design.layers.some(l => l.id === 'paper');
+  const page = new Page(design, { ...st, effects: false, readable: false }).run(), spots = page.layers.filter(l => l.field && page.boxes[l.id] && page.boxes[l.id].w * page.boxes[l.id].h > 9000), framed = onPaper(design);
   const reads = (hex, role) => { const s = spots.filter(l => !l.color || l.color === role), u = s.length ? s : spots; let a = 0, w = 0; for (const l of u) { const b = page.boxes[l.id], k = b.w * b.h; a += page.under(b, hex) * k; w += k; } return w ? a / w : 1; };
   const steps = [[.93, .06], [.86, .13], [.78, .17], [.7, .2], [.62, .23], [.52, .2], [.42, .16], [.32, .1]], pick = (h, role, not) => { let best = null, top = -9; for (const [L, C] of steps) { const hex = hexOf(L, C, h), real = Math.min(C, maxChroma(L, h)), v = framed ? real * 2 - Math.abs(L - .52) * 2 : Math.min(.24, reads(hex, role)) * 6 + real * 3.2 - (not && Math.abs(lch(not)[0] - L) < .16 ? .9 : 0); if (v > top) { top = v; best = hex; } } return best; };
   return RULES.map(([id, name, why, turns]) => {
@@ -384,5 +428,5 @@ function harmonies(design, st, from) {
 }
 function render(cv, design, st) { const p = layout(design, st); paint(cv, p); return p; }
 const fontInfo = id => { const f = FONT[id]; return { font: f.postScript, hebrew: FONT[f.he].postScript }; };
-root.PW = { init, bestLift, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, mainColors, leading, harmonies, hueAt, angleOf, lch, hexOf, maxChroma, stops, canvas, fonts: () => Object.values(FONT) };
+root.PW = { init, onPaper, bestLift, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, mainColors, leading, harmonies, hueAt, angleOf, lch, hexOf, maxChroma, stops, canvas, fonts: () => Object.values(FONT) };
 })(window);

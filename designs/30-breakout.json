@@ -1,0 +1,133 @@
+{
+  "id": "breakout",
+  "name": "Out of the frame",
+  "new": true,
+  "cut": "subject",
+  "fields": [
+    {"id": "big", "label": "Title", "sample": "JUMP\nFIRST"},
+    {"id": "a", "label": "On the photo", "sample": "Ask the\nwater\nlater"},
+    {"id": "b", "label": "Bottom left", "sample": "It is only cold\nfor a minute"},
+    {"id": "c", "label": "Year", "sample": "’27"}
+  ],
+  "palettes": [
+    {"main":"#d22a1f","ink":"#1b1814","paper":"#c9b9a1"},
+    {"main":"#1d4fc4","ink":"#15171c","paper":"#e6dcc8"},
+    {"main":"#f4b41f","ink":"#f3e9d6","paper":"#26221d"},
+    {"main":"#17130f","ink":"#17130f","paper":"#e0a98f"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "sheet",
+      "type": "sheet",
+      "name": "Paper",
+      "color": "paper",
+      "texture": 0.5
+    },
+    {
+      "id": "big",
+      "type": "text",
+      "name": "Title",
+      "field": "big",
+      "font": "league-spartan-black",
+      "x": 58,
+      "y": "top-8",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": -0.045,
+      "leading": 0.8,
+      "stretch": 1,
+      "color": "main",
+      "depth": "behind",
+      "fitWidth": 700,
+      "maxHeight": "H*0.3",
+      "lines": 0,
+      "case": "upper",
+      "wear": 0.55
+    },
+    {
+      "id": "window",
+      "type": "window",
+      "name": "Photo window",
+      "rect": [50,"big.y+big.h*if(big.h>H*0.2,0.72,0.55)",900,"if(subject.on*(subject.y+subject.h)>H*0.72,max(H*0.72,min(H*0.87,subject.y+subject.h-H*0.05)),min(H*0.86,bottom-110))-big.y-big.h*if(big.h>H*0.2,0.72,0.55)"]
+    },
+    {
+      "id": "star",
+      "type": "drawing",
+      "name": "Star",
+      "color": "ink",
+      "width": 0,
+      "depth": "behind",
+      "strokes": [{"points":[["880+87.6","top+92-8.8"],["880+35.8","top+92+3.5"],["880+101.5","top+92+30.6"],["880+31.8","top+92+16.9"],["880+75.1","top+92+61.4"],["880+22.9","top+92+27.8"],["880+41.6","top+92+77.5"],["880+10.5","top+92+34.4"],["880+10.6","top+92+105.5"],["880-3.5","top+92+35.8"],["880-28.0","top+92+92.9"],["880-16.9","top+92+31.8"],["880-55.7","top+92+68.1"],["880-27.8","top+92+22.9"],["880-93.4","top+92+50.1"],["880-34.4","top+92+10.5"],["880-96.5","top+92+9.7"],["880-35.8","top+92-3.5"],["880-84.3","top+92-25.4"],["880-31.8","top+92-16.9"],["880-82.1","top+92-67.1"],["880-22.9","top+92-27.8"],["880-45.9","top+92-85.5"],["880-10.5","top+92-34.4"],["880-8.8","top+92-87.6"],["880+3.5","top+92-35.8"],["880+30.6","top+92-101.5"],["880+16.9","top+92-31.8"],["880+61.4","top+92-75.1"],["880+27.8","top+92-22.9"],["880+77.5","top+92-41.6"],["880+34.4","top+92-10.5"]],"fill":true}]
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "On the photo",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 31,
+      "x": 72,
+      "y": "big.y+big.h+H*0.03",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1.04,
+      "stretch": 1,
+      "color": "paper",
+      "depth": "behind",
+      "case": "upper",
+      "onPhoto": true
+    },
+    {
+      "id": "b",
+      "type": "text",
+      "name": "Bottom left",
+      "field": "b",
+      "font": "instrument-sans-semibold",
+      "size": 31,
+      "x": 64,
+      "y": "bottom",
+      "anchorX": 0,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1.08,
+      "stretch": 1,
+      "color": "ink"
+    },
+    {
+      "id": "globe",
+      "type": "drawing",
+      "name": "Globe",
+      "color": "ink",
+      "width": 2.6,
+      "strokes": [{"ellipse":[884,"bottom-92",42,42]},{"ellipse":[884,"bottom-92",20,42]},{"path":[["M",842,"bottom-92"],["L",926,"bottom-92"],["M",884,"bottom-134"],["L",884,"bottom-50"],["M",850,"bottom-114"],["L",918,"bottom-114"],["M",850,"bottom-70"],["L",918,"bottom-70"]]}]
+    },
+    {
+      "id": "c",
+      "type": "text",
+      "name": "Year",
+      "field": "c",
+      "font": "league-spartan-black",
+      "size": 46,
+      "x": 938,
+      "y": "bottom",
+      "anchorX": 1,
+      "anchorY": "bottom",
+      "tracking": -0.02,
+      "leading": 1,
+      "stretch": 1,
+      "color": "ink"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.3
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "id": "cutletters",
+  "name": "Cut-out letters",
+  "new": true,
+  "cut": "subject",
+  "fields": [
+    {"id": "big", "label": "Word", "sample": "Weekend"},
+    {"id": "a", "label": "Left text", "sample": "my shirt\ntwo euros,\nmy mood\npriceless"},
+    {"id": "b", "label": "Right text", "sample": "we dressed\nfor nobody\nand everyone\nlooked"},
+    {"id": "line", "label": "Running line", "sample": "nothing planned, nothing missed, one more coffee, then the long way home"}
+  ],
+  "palettes": [
+    {"main":"#fbf1ec","ink":"#ffffff","strip":"#17130f"},
+    {"main":"#ffe14a","ink":"#ffffff","strip":"#17130f"},
+    {"main":"#ff5a3c","ink":"#ffffff","strip":"#17130f"},
+    {"main":"#17130f","ink":"#17130f","strip":"#f3ead9"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "mosaic",
+      "type": "mosaic",
+      "name": "Color squares",
+      "cell": 40,
+      "amount": 0.5
+    },
+    {
+      "id": "grid",
+      "type": "drawing",
+      "name": "Grid",
+      "color": "ink",
+      "width": 1.1,
+      "opacity": 0.34,
+      "strokes": [{"along":{"steps":1,"x":"40+k*80","y":"u*H"},"repeat":12},{"along":{"steps":1,"x":"u*1000","y":"40+k*80"},"repeat":30}]
+    },
+    {
+      "id": "big",
+      "type": "jumble",
+      "name": "Word",
+      "field": "big",
+      "font": "hanken-grotesk-extrabold",
+      "mix": true,
+      "x": 500,
+      "y": "top-22",
+      "fitWidth": 1010,
+      "maxHeight": "H*0.34",
+      "color": "main",
+      "tracking": 0
+    },
+    {
+      "id": "b",
+      "type": "text",
+      "name": "Right text",
+      "field": "b",
+      "font": "hanken-grotesk-extrabold",
+      "size": 32,
+      "x": 940,
+      "y": "max(big.y+big.h+H*0.05,H*0.4)",
+      "anchorX": 1,
+      "anchorY": "top",
+      "tracking": -0.03,
+      "leading": 1.04,
+      "stretch": 1,
+      "color": "ink",
+      "align": 0
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Left text",
+      "field": "a",
+      "font": "hanken-grotesk-extrabold",
+      "size": 32,
+      "x": 60,
+      "y": "bottom-90",
+      "anchorX": 0,
+      "anchorY": "bottom",
+      "tracking": -0.03,
+      "leading": 1.04,
+      "stretch": 1,
+      "color": "ink",
+      "align": 1
+    },
+    {
+      "id": "line",
+      "type": "ticker",
+      "name": "Running line",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 21,
+      "y": "H-40",
+      "height": 40,
+      "separator": "+",
+      "gap": 0.6,
+      "tracking": 0,
+      "background": "strip",
+      "color": "ink"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.3
+    }
+  ]
+}

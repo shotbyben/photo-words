@@ -1,0 +1,88 @@
+{
+  "id": "pillars",
+  "name": "Letter pillars",
+  "new": true,
+  "fields": [
+    {"id": "big", "label": "Word", "sample": "BRAZIL"},
+    {"id": "a", "label": "Top left", "sample": "Field notes | 2027"},
+    {"id": "line", "label": "Bottom right", "sample": "Two weeks, one bag"}
+  ],
+  "palettes": [
+    {"main":"#17130f","ink":"#1b1814","paper":"#e6d7bd"},
+    {"main":"#17130f","ink":"#f6eedd","paper":"#16130f"},
+    {"main":"#17130f","ink":"#f6eedd","paper":"#b5401f"},
+    {"main":"#17130f","ink":"#1c2a33","paper":"#a9c4cd"}
+  ],
+  "layers": [
+    {
+      "id": "photo",
+      "type": "photo",
+      "name": "Photo"
+    },
+    {
+      "id": "sheet",
+      "type": "sheet",
+      "name": "Paper",
+      "color": "paper",
+      "texture": 0.5
+    },
+    {
+      "id": "big",
+      "type": "columns",
+      "name": "Word",
+      "field": "big",
+      "font": "anton",
+      "x": 36,
+      "y": "top+58",
+      "width": 928,
+      "height": "bottom-top-116",
+      "letter": "H*0.24",
+      "gap": 24,
+      "case": "upper",
+      "punch": true,
+      "tint": 0,
+      "color": "main",
+      "depth": "behind"
+    },
+    {
+      "id": "a",
+      "type": "text",
+      "name": "Top left",
+      "field": "a",
+      "font": "instrument-sans-semibold",
+      "size": 24,
+      "x": 38,
+      "y": "top",
+      "anchorX": 0,
+      "anchorY": "top",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "ink",
+      "case": "upper"
+    },
+    {
+      "id": "line",
+      "type": "text",
+      "name": "Bottom right",
+      "field": "line",
+      "font": "instrument-sans-semibold",
+      "size": 24,
+      "x": 962,
+      "y": "bottom",
+      "anchorX": 1,
+      "anchorY": "bottom",
+      "tracking": 0,
+      "leading": 1,
+      "stretch": 1,
+      "color": "ink",
+      "case": "upper"
+    },
+    {
+      "id": "grain",
+      "type": "grain",
+      "name": "Film grain",
+      "strength": 0.3
+    }
+  ]
+}
