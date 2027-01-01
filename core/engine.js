@@ -303,19 +303,28 @@ class Page {
 
 /* ---------- drawing the list on a canvas ---------- */
 const trace = (c, path) => { for (const s of path) { if (s[0] === 'M') c.moveTo(s[1], s[2]); else if (s[0] === 'L') c.lineTo(s[1], s[2]); else if (s[0] === 'C') c.bezierCurveTo(...s.slice(1)); else c.closePath(); } };
+/* On paper a rim of the old background would show around the person, so the cut-out is made a hair smaller there (place.js does
+   the same with Contract). The edges of the photo stay as they are: a person cut by the photo's edge still reaches it. */
+const trims = new WeakMap();
+function trim(s) {
+  if (trims.has(s)) return trims.get(s); const w = s.width, h = s.height, r = Math.ceil(w / 900), d = s.getContext('2d').getImageData(0, 0, w, h); let a = new Uint8Array(w * h); for (let i = 0; i < a.length; i++) a[i] = d.data[i * 4 + 3];
+  for (let n = 0; n < r; n++) { const b = a.slice(), odd = n % 2; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; let m = a[i]; if (!m) continue; const L = x > 0, R = x < w - 1, T = y > 0, B = y < h - 1; if (L) m = Math.min(m, a[i - 1]); if (R) m = Math.min(m, a[i + 1]); if (T) m = Math.min(m, a[i - w]); if (B) m = Math.min(m, a[i + w]); if (odd) { if (L && T) m = Math.min(m, a[i - w - 1]); if (R && T) m = Math.min(m, a[i - w + 1]); if (L && B) m = Math.min(m, a[i + w - 1]); if (R && B) m = Math.min(m, a[i + w + 1]); } b[i] = m; } a = b; }
+  for (let i = 0; i < a.length; i++) d.data[i * 4 + 3] = a[i]; const o = canvas(w, h); o.getContext('2d').putImageData(d, 0, 0); trims.set(s, o); return o;
+}
 const MODE = { saturation: 'saturation', softLight: 'soft-light', screen: 'screen', multiply: 'multiply', lighten: 'lighten', normal: 'source-over' };
 function paint(cv, page) {
   let c = cv.getContext('2d'); const F = page.full, k = cv.width / F[2], set = q => q.setTransform(k, 0, 0, k, -F[0] * k, -F[1] * k), p = page.st.photo, f = page.frame; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); set(c); c.imageSmoothingQuality = 'high';
+  const who = page.st.subject && (page.out.some(e => e.kind === 'sheet') ? trim(page.st.subject) : page.st.subject);
   if (p) c.drawImage(p, ...f); else { c.fillStyle = '#8c8477'; c.fillRect(...f); }
   for (const e of page.out) {
     if (e.kind === 'sheet') { // paper, minus its holes, minus the person
       const a = canvas(cv.width, cv.height), q = a.getContext('2d'), G = page.out.find(g => g.sheet && g.kind === 'grain'); set(q); q.fillStyle = e.color; q.beginPath(); e.parts.forEach(p => trace(q, p)); q.fill(); if (G) { q.save(); q.setTransform(1, 0, 0, 1, 0, 0); const s = Math.max(.6, k * .9); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = G.strength * .3; q.scale(s, s); q.fillStyle = q.createPattern(noise(), 'repeat'); q.globalCompositeOperation = 'overlay'; q.fillRect(0, 0, cv.width / s, cv.height / s); q.restore(); set(q); q.globalCompositeOperation = 'destination-in'; q.beginPath(); e.parts.forEach(p => trace(q, p)); q.fill(); }
-      q.globalCompositeOperation = 'destination-out'; for (const h of page.out) if (h.punch) { q.save(); if (h.kind === 'text') text(q, { ...h, shadow: 0 }, k); else { q.fillStyle = '#000'; for (const p of h.parts) { q.beginPath(); trace(q, p); q.fill('evenodd'); } } q.restore(); } if (page.st.subject && e.behind) q.drawImage(page.st.subject, ...f); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(a, 0, 0); c.restore(); continue;
+      q.globalCompositeOperation = 'destination-out'; for (const h of page.out) if (h.punch) { q.save(); if (h.kind === 'text') text(q, { ...h, shadow: 0 }, k); else { q.fillStyle = '#000'; for (const p of h.parts) { q.beginPath(); trace(q, p); q.fill('evenodd'); } } q.restore(); } if (who && e.behind) q.drawImage(who, ...f); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(a, 0, 0); c.restore(); continue;
     }
     if (e.sheet || (e.punch && !e.tint)) continue;
     if (e.kind === 'mosaic') { if (p) { const s = e.cell, a = canvas(f[2] / s, f[3] / s), q = a.getContext('2d'); q.imageSmoothingQuality = 'high'; const m = canvas(a.width * 6, a.height * 6); m.getContext('2d').drawImage(p, 0, 0, m.width, m.height); q.drawImage(m, 0, 0, a.width, a.height); c.save(); c.imageSmoothingEnabled = false; for (const [x, y] of e.cells) if (x < a.width && y < a.height) c.drawImage(a, x, y, 1, 1, f[0] + x * s, f[1] + y * s, s + .5, s + .5); c.restore(); } continue; }
     c.save(); if (e.opacity != null || e.punch) c.globalAlpha = (e.opacity ?? 1) * (e.punch ? e.tint : 1);
-    const cut = e.behind && page.st.subject, worn = (e.wear || cut) && canvas(cv.width, cv.height), main = c; if (worn) { c = worn.getContext('2d'); set(c); }
+    const cut = e.behind && who, worn = (e.wear || cut) && canvas(cv.width, cv.height), main = c; if (worn) { c = worn.getContext('2d'); set(c); }
     if (e.kind === 'text') text(c, e, k);
     else if (e.kind === 'shape') { if (e.blend) c.globalCompositeOperation = MODE[e.blend]; c.lineCap = c.lineJoin = 'round'; if (e.fill) for (const q of e.parts) { c.fillStyle = e.fill; c.beginPath(); trace(c, q); c.fill('evenodd'); } else { c.strokeStyle = e.stroke; c.lineWidth = e.width; c.beginPath(); for (const q of e.parts) trace(c, q); c.stroke(); } }
     else if (e.kind === 'tone') { c.globalCompositeOperation = MODE[e.blend]; c.fillStyle = e.color; c.fillRect(...f); }
