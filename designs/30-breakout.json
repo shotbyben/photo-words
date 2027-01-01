@@ -90,7 +90,7 @@
       "field": "b",
       "font": "instrument-sans-semibold",
       "size": 31,
-      "x": 64,
+      "x": "if(subject.on*(subject.x<330)*(subject.y+subject.h>bottom-90)*(subject.x+subject.w<590),max(64,subject.x+subject.w+26),64)",
       "y": "bottom",
       "anchorX": 0,
       "anchorY": "bottom",

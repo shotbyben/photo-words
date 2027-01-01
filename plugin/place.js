@@ -35,13 +35,20 @@ const CH = 'Photo Words subject', SEL = { _ref: 'channel', _property: 'selection
 /* selects what stands in front: the person or main thing, or everything except the sky */
 const pick = async what => { if (what === 'sky') { await run({ _obj: 'selectSky', sampleAllLayers: true }); await run({ _obj: 'inverse' }); } else await run({ _obj: 'autoCutout', sampleAllLayers: true }); }, drop = () => run({ _obj: 'set', _target: [SEL], to: en('ordinal', 'none') }).catch(() => {});
 function b64(u) { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', o = []; for (let i = 0; i < u.length; i += 3) { const n = (u[i] << 16) | ((u[i + 1] || 0) << 8) | (u[i + 2] || 0); o.push(A[n >> 18] + A[(n >> 12) & 63] + (i + 1 < u.length ? A[(n >> 6) & 63] : '=') + (i + 2 < u.length ? A[n & 63] : '=')); } return o.join(''); }
+/* Photoshop gives only the part of the picture that holds the selection. Puts it back in its place, in a picture of w x h;
+   f: how many pixels of the document one pixel of that picture stands for */
+function fit(d, dw, dh, left, top, w, h, f) {
+  const k = d.BYTES_PER_ELEMENT === 1 ? 1 : d.BYTES_PER_ELEMENT === 2 ? 1 / 128.5 : 255, g = new Uint8Array(w * h), n = Math.max(1, Math.min(4, Math.round(f)));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const X = Math.floor((x + (i + .5) / n) * f - left), Y = Math.floor((y + (j + .5) / n) * f - top); if (X >= 0 && Y >= 0 && X < dw && Y < dh) s += d[Y * dw + X]; } g[y * w + x] = Math.min(255, s / n / n * k); }
+  return g;
+}
 /* Photoshop's own Select Subject, as a small gray picture for the panel; the document is put back as it was */
 async function subject(doc, what) {
   return core.executeAsModal(async ctx => {
     const old = await find(doc), h = await ctx.hostControl.suspendHistory({ documentID: doc.id, name: 'Find the subject' });
     try {
       if (old) old.layer.visible = false; const r = old ? old.meta.photo : [0, 0, doc.width, doc.height], w = Math.min(1100, r[2]), H = Math.round(w * r[3] / r[2]); await pick(what);
-      const got = await imaging.getSelection({ documentID: doc.id, sourceBounds: { left: r[0], top: r[1], right: r[0] + r[2], bottom: r[1] + r[3] }, targetSize: { width: w, height: H } }), im = got.imageData, d = await im.getData({ chunky: false }), out = { doc: doc.id, what: what || 'subject', width: im.width, height: im.height, data: b64(d.BYTES_PER_ELEMENT === 1 ? d : Uint8Array.from(d, v => (d.BYTES_PER_ELEMENT === 2 ? v / 128.5 : v * 255))) }; im.dispose(); return out;
+      const got = await imaging.getSelection({ documentID: doc.id, sourceBounds: { left: r[0], top: r[1], right: r[0] + r[2], bottom: r[1] + r[3] } }), im = got.imageData, d = await im.getData({ chunky: false }), b = got.sourceBounds || { left: r[0], top: r[1] }; const g = fit(d, im.width, im.height, b.left - r[0], b.top - r[1], w, H, r[2] / w); im.dispose(); return { doc: doc.id, what: what || 'subject', width: w, height: H, data: b64(g) };
     } finally { await ctx.hostControl.resumeHistory(h, false); }
   }, { commandName: 'Find the subject' });
 }
@@ -151,4 +158,4 @@ async function save(doc, format) {
   if (!doc) throw Error('Open a photo in Photoshop first.'); const base = doc.title.replace(/\.[^.]+$/, '') + '-words', ext = { tif: 'tif', png: 'png', jpg: 'jpg' }[format]; const file = await storage.localFileSystem.getFileForSaving(`${base}.${ext}`, { types: [ext] }); if (!file) return { cancelled: true };
   await write(doc, file, ext); return { file: file.name };
 }
-module.exports = { snapshot, subject, apply, remove, save, find, lab, component };
+module.exports = { snapshot, subject, apply, remove, save, find, lab, component, fit };

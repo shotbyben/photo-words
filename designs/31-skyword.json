@@ -102,7 +102,7 @@
       "field": "two",
       "font": "league-spartan-black",
       "size": 50,
-      "x": 95,
+      "x": "if(subject.on*(subject.x<290)*(subject.x+subject.w<640),max(95,subject.x+subject.w+18),95)",
       "y": "max(H*0.5,min(H*0.68,subject.y+subject.h*0.5))-12",
       "anchorX": 0,
       "anchorY": "bottom",

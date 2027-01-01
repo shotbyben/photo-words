@@ -132,7 +132,7 @@ function cursor(b) {
   const c = $('cur'); if (!typing || !b || T.selectionStart !== T.selectionEnd) { c.hidden = true; return; } const t = T.value.slice(0, T.selectionStart), n = letters(t), start = !t || /\s$/.test(t), s = PW.stops(page, typing).filter(q => q.n === n), q = s.find(q => !!q.end !== start) || s[0] || { x: b.x + b.w / 2, y: b.y + b.h / 2, h: b.h, angle: 0 }, tail = start && t && q.end ? q.h * .28 * (/[\u0590-\u05FF]/.test(t) ? -1 : 1) : 0, k = $('pic').clientWidth / page.full[2];
   c.hidden = false; c.style.cssText = `left:${(q.x + tail - page.full[0]) * k - 1}px;top:${(q.y - q.h / 2 - page.full[1]) * k}px;height:${Math.max(9, q.h * k)}px;transform:rotate(${q.angle}deg)`; c.style.animation = 'none'; c.offsetWidth; c.style.animation = '';
 }
-T.oninput = () => { if (typing) write(layer(typing), T.value); };
+T.oninput = () => { if (!typing) return; write(layer(typing), T.value); const t = T.value.trim().split(/\s+/)[0]; if (t) for (const b of document.querySelectorAll('.fonts b')) b.textContent = t.slice(0, 9); };
 T.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); pickPart(null); } e.stopPropagation(); }; document.addEventListener('selectionchange', () => typing && mark()); T.onselect = T.onkeyup = () => typing && mark();
 T.onblur = () => { if (typing) { typing = null; T.hidden = true; mark(); } };
 
