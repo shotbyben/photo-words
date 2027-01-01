@@ -6,7 +6,7 @@ const all = window.PW_DATA.designs, D = [...all.filter(d => d.new), ...all.filte
 const SHARED = ['big', 'two', 'line'], AREA = { '': 'Whole photo', '1.25': '4:5', '1.0': 'Square', '1.7778': '9:16' };
 const FIRST = { id: '', shared: {}, own: {}, adjust: {}, palette: {}, colors: {}, rule: {}, effects: false, shadows: false, readable: true, behind: false, area: '' };
 /* what stands in front, found by Photoshop: the person or thing, and everything except the sky. false: looked, but found nothing */
-let S = structuredClone(FIRST), cuts = {}, finding = false, photo = null, size = null, page = null, sel = null, have = null, placed = false, docId = null;
+let S = structuredClone(FIRST), cuts = {}, broke = new Set(), finding = false, photo = null, size = null, page = null, sel = null, have = null, placed = false, docId = null;
 const HEB = /[\u0590-\u05FF]/, CJK = /[\u3000-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF01-\uFFEF]/, design = id => D.find(d => d.id === id), best = new Map();
 let sayT; const say = (t, ms = 5000) => { $('say').textContent = t; $('say').hidden = !t; clearTimeout(sayT); if (t && ms) sayT = setTimeout(() => ($('say').hidden = true), ms); };
 let keepT; const keep = () => { clearTimeout(keepT); keepT = setTimeout(() => tell({ type: 'keep', state: S }), 600); };
@@ -45,7 +45,7 @@ let job = 0; async function thumbs() {
   const me = ++job; for (const d of D) { if (me !== job || $('gallery').hidden) return; const cv = $('grid').querySelector(`[data-id="${d.id}"] canvas`); try { const p = PW.layout(d, settings(d)); cv.width = 300; cv.height = Math.round(300 * p.full[3] / p.full[2]); PW.paint(cv, p); } catch (e) { console.error(d.id, e); } await new Promise(r => setTimeout(r, 0)); }
 }
 function home() { stop(); S.id = ''; sel = null; $('editor').hidden = true; $('gallery').hidden = false; $('info').textContent = size ? 'Every design on your photo. Choose one to start.' : 'Open a photo in Photoshop to see the designs on it.'; thumbs(); keep(); }
-function open(id) { stop(); S.id = id; sel = null; $('gallery').hidden = true; $('editor').hidden = false; fill(); draw(); keep(); findSubject(); }
+function open(id) { stop(); S.id = id; sel = null; $('gallery').hidden = true; $('editor').hidden = false; fill(); draw(); keep(); again(); }
 
 /* ---------- controls ---------- */
 const seg = (map, now, fn) => el('div', { className: 'seg' }, ...(Array.isArray(map) ? map : Object.entries(map)).map(([k, l]) => { const b = el('button', { textContent: l, onclick: () => { [...b.parentNode.children].forEach(c => c.setAttribute('aria-pressed', c === b)); fn(k); } }); b.setAttribute('aria-pressed', k === String(now)); return b; }));
@@ -104,6 +104,8 @@ let moreOpen = false;
 const isEffect = l => ['shade', 'glow', 'grain', 'blur', 'mosaic'].includes(l.type) || l.effect, ROLE = { main: 'Main', second: 'Second', paper: 'Paper', ink: 'Small print', strip: 'Strip', light: 'Light tone', dark: 'Dark tone' };
 function check(label, hint, key, then) { const c = el('input', { type: 'checkbox', checked: S[key] }); c.onchange = () => { S[key] = c.checked; best.clear(); then?.(); fill(); draw(); keep(); }; return el('label', { className: 'check' }, c, el('span', { textContent: label }, el('small', { textContent: hint }))); }
 /* asks Photoshop where the person is, once for each photo */
+/* an error is not an answer: look again the next time */
+function again() { const w = cutOf(design(S.id)); if (broke.delete(w)) delete cuts[w]; findSubject(); }
 function findSubject() { const what = cutOf(design(S.id)); if (!what || cuts[what] != null || finding || !size) return; finding = what; say(what === 'sky' ? 'Finding the sky in the photo' : 'Finding the person in the photo', 0); wait(true); tell({ type: 'subject', what }); }
 /* a small wheel that shows where the colors of a harmony sit */
 function mini(q) { const p = [...new Set(q.steps)].map(t => { const a = (q.start + t) * Math.PI / 180; return [17 + Math.cos(a) * 11, 17 - Math.sin(a) * 11]; }).sort((a, b) => Math.atan2(a[1] - 17, a[0] - 17) - Math.atan2(b[1] - 17, b[0] - 17)), e = el('em'), pts = q.id === 'analogous' || p.length < 3 ? null : p.map(v => v.map(n => n.toFixed(1)).join()).join(' '); e.style.background = `conic-gradient(from 90deg,${Array.from({ length: 13 }, (_, i) => { const h = PW.hueAt(-i * 30); return PW.hexOf(.68, .2, h); }).join()})`; e.innerHTML = `<svg viewBox="0 0 34 34">${pts ? `<polygon points="${pts}"/>` : p.length === 2 ? `<path d="M${p[0]}L${p[1]}"/>` : ''}${p.map(v => `<circle cx="${v[0]}" cy="${v[1]}" r="3"/>`).join('')}</svg>`; return e; }
@@ -166,8 +168,8 @@ const ON = {
   },
   done(m) {
     wait(false); if (m.label === 'subject') { finding = false; const q = m.subject, c = PW.canvas(q.width, q.height), x = c.getContext('2d'), d = x.createImageData(q.width, q.height), b = atob(q.data); let sum = 0; for (let i = 0; i < b.length; i++) { sum += d.data[i * 4 + 3] = b.charCodeAt(i); } x.putImageData(d, 0, 0); if (q.doc !== docId) return findSubject(); const sky = q.what === 'sky', share = sum / 255 / b.length, head = q.width * Math.ceil(q.height * .08); let top = 0; for (let i = 0; i < head; i++) top += 255 - b.charCodeAt(i); const none = sky ? share > .97 || top / 255 / head < .15 : share < .002; /* a window in a wall is not a sky: it has to reach the top of the photo */ cuts[q.what || 'subject'] = none ? false : c; best.clear(); say(!none ? '' : sky ? 'Photoshop found no sky in this photo.' : 'Photoshop found no clear person or thing in this photo.'); if (S.id) { fill(); draw(); findSubject(); } else thumbs(); return; }
-    if (m.label === 'place') { placed = true; say(m.problems?.length ? 'Placed, but not everything worked: ' + m.problems.join('; ') : 'Placed as layers above your photo.', m.problems?.length ? 0 : 5000); } else if (m.label === 'remove') { placed = false; say('The words are gone. Your photo is as it was.'); } else if (m.label === 'export') say(m.cancelled ? '' : 'Saved ' + m.file); if (S.id) fill(); },
-  error(m) { wait(false); if (finding) { const sky = finding === 'sky'; cuts[finding] = false; finding = false; if (!sky && !design(S.id)?.cut) { S.behind = false; delete cuts.subject; } if (S.id) { fill(); draw(); } m.text = (sky ? 'Photoshop could not find the sky in this photo. ' : 'Photoshop could not find a person or thing in this photo. ') + m.text; } say(m.text, 0); console.error(m.text); },
+    if (m.label === 'place') { placed = true; say(m.problems?.length ? 'Placed, but not everything worked: ' + m.problems.join('; ') : 'Placed as layers above your photo.', m.problems?.length ? 0 : 5000); } else if (m.label === 'remove') { placed = false; say('The words are gone. Your photo is as it was.'); again(); } else if (m.label === 'export') say(m.cancelled ? '' : 'Saved ' + m.file); if (S.id) fill(); },
+  error(m) { wait(false); if (finding) { const sky = finding === 'sky'; cuts[finding] = false; broke.add(finding); finding = false; if (!sky && !design(S.id)?.cut) { S.behind = false; delete cuts.subject; } if (S.id) { fill(); draw(); } m.text = (sky ? 'Photoshop could not find the sky in this photo. ' : 'Photoshop could not find a person or thing in this photo. ') + m.text; } say(m.text, 0); console.error(m.text); },
 };
 $('say').onclick = () => say('');
 window.addEventListener('message', e => { const m = e.data; if (m && ON[m.type]) ON[m.type](m); });
