@@ -36,9 +36,9 @@ const CH = 'Photo Words subject', SEL = { _ref: 'channel', _property: 'selection
 const only = (doc, list) => { doc.activeLayers.forEach(l => { l.selected = false; }); list.forEach(l => { l.selected = true; }); };
 const onPhoto = doc => { const l = [...doc.layers].reverse().find(l => l.visible && l.kind !== constants.LayerKind.GROUP); if (l) only(doc, [l]); };
 /* Photoshop's selection is a little transparent in the last rows along the photo's edges, and making it smaller widens that: there it takes the values from just inside */
-function sides(g, w, h, n) {
-  n = Math.min(n, w >> 1, h >> 1); for (let y = 0; y < h; y++) for (let i = 0; i < n; i++) { const r = y * w; g[r + i] = Math.max(g[r + i], g[r + n]); g[r + w - 1 - i] = Math.max(g[r + w - 1 - i], g[r + w - 1 - n]); }
-  for (let i = 0; i < n; i++) for (let x = 0; x < w; x++) { g[i * w + x] = Math.max(g[i * w + x], g[n * w + x]); g[(h - 1 - i) * w + x] = Math.max(g[(h - 1 - i) * w + x], g[(h - 1 - n) * w + x]); } return g;
+function sides(g, w, h, n) { // only where the cut-out really touches the edge
+  n = Math.min(n, w >> 1, h >> 1); const line = (at, step) => { if (g[at] < 24) return; const v = g[at + n * step]; for (let i = 0; i < n; i++) g[at + i * step] = Math.max(g[at + i * step], v); };
+  for (let y = 0; y < h; y++) { line(y * w, 1); line(y * w + w - 1, -1); } for (let x = 0; x < w; x++) { line(x, w); line((h - 1) * w + x, -w); } return g;
 }
 /* the selection as gray values for a part of the document */
 async function selected(doc, [x, y, w, h], W, H) { const got = await imaging.getSelection({ documentID: doc.id, sourceBounds: { left: x, top: y, right: x + w, bottom: y + h } }), im = got.imageData, d = await im.getData({ chunky: false }), b = got.sourceBounds || { left: x, top: y }, g = fit(d, im.width, im.height, b.left - x, b.top - y, W, H, w / W); im.dispose(); return g; }
