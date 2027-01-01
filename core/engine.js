@@ -4,17 +4,21 @@
 (function (root) {
 'use strict';
 const { compile } = root.PWExpr;
-const HEB = /[\u0590-\u05FF]/, EM = 200, INK_DARK = '8,7,10';
+const HEB = /[\u0590-\u05FF]/, CJK = /[\u3000-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF01-\uFFEF]/, EM = 200, INK_DARK = '8,7,10';
 let FONT = {}, SHAPES = {};
-const css = id => `${EM}px "pw-${id}","pw-${FONT[id]?.he || 'heebo-medium'}","pw-heebo-medium",sans-serif`;
+const css = id => `${EM}px "pw-${id}","pw-${FONT[id]?.he || 'heebo-medium'}","pw-${FONT[id]?.japanese || 'zen-kaku-gothic-medium'}","pw-heebo-medium",sans-serif`;
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 let M; const cache = new Map();
 
 /* fonts: the list from fonts.json, files: {id: base64 woff2}, shapes: {id: {letter: path}} */
 async function init(fonts, files, shapes) {
   M = canvas(8, 8).getContext('2d'); const have = new Set(fonts.map(f => f.id));
-  FONT = Object.fromEntries(fonts.map(f => [f.id, { ...f, he: f.hasHebrew ? f.id : (f.hebrew || []).find(h => have.has(h)) || 'heebo-medium' }])); SHAPES = shapes;
-  await Promise.all(fonts.map(async f => { const b = atob(files[f.id]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); document.fonts.add(await new FontFace('pw-' + f.id, u.buffer).load()); }));
+  FONT = Object.fromEntries(fonts.map(f => [f.id, { ...f, he: f.hasHebrew ? f.id : (f.hebrew || []).find(h => have.has(h)) || 'heebo-medium' }])); SHAPES = { ...shapes }; await load(fonts.map(f => f.id).filter(id => files[id]), files);
+}
+/* the Japanese letters, which come after the start because there are thousands */
+async function more(files, shapes) { await load(Object.keys(files), files); Object.assign(SHAPES, shapes); cache.clear(); }
+async function load(ids, files) {
+  await Promise.all(ids.map(async id => { const b = atob(files[id]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); document.fonts.add(await new FontFace('pw-' + id, u.buffer).load()); }));
 }
 
 /* ---------- measuring ---------- */
@@ -36,7 +40,7 @@ function line(text, f, ls = 0) {
 function letters(text, f, ls = 0) {
   const c = M, out = []; c.font = css(f); c.textAlign = 'left'; c.direction = 'ltr'; const heb = HEB.test(text), ch = heb ? [...text].reverse() : [...text]; let x = 0;
   ch.forEach((a, i) => {
-    const d = SHAPES[f]?.[a] ?? SHAPES[FONT[f]?.he]?.[a] ?? SHAPES['heebo-medium']?.[a] ?? '', w = c.measureText(a).width / EM, next = ch[i + 1];
+    const d = SHAPES[f]?.[a] ?? SHAPES[FONT[f]?.he]?.[a] ?? SHAPES[FONT[f]?.japanese]?.[a] ?? SHAPES['heebo-medium']?.[a] ?? SHAPES['noto-sans-jp-black']?.[a] ?? '', w = c.measureText(a).width / EM, next = ch[i + 1];
     out.push({ x, w, path: parse(d).map(s => [s[0], ...s.slice(1).map((v, j) => v / 1000 + (j % 2 ? 0 : x))]) });
     x += (next && !heb ? (c.measureText(a + next).width - c.measureText(next).width) / EM : w) + ls;
   }); return { letters: out, width: x - ls };
@@ -49,17 +53,25 @@ function trackAfter(p, q, gap, rtl, ls) {
 }
 const parse = d => (d.match(/[MLCQZ][^MLCQZ]*/g) || []).map(s => [s[0], ...s.slice(1).split(' ').filter(Boolean).map(Number)]);
 const wordsOf = s => s.trim().split(/\s+/).filter(Boolean);
+/* The places where a line may break: between words, and in Japanese between phrases, never before a comma, a small kana or a
+   closing bracket. Gives [{t, sp}], sp being the space before it. */
+const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('ja', { granularity: 'word' }) : null, NOT_FIRST = /^[、。，．,.!?！？」』）】〉》〕…‥ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ・:;：；~〜]/, NOT_LAST = /[「『（【〈《〔]$/, TAIL = /^[ぁ-ゟ]{1,3}$/;
+function units(s) {
+  const out = []; for (const w of wordsOf(s)) { if (!CJK.test(w)) { out.push({ t: w, sp: ' ' }); continue; } let first = true, last = null;
+    for (const t of SEG ? [...SEG.segment(w)].map(q => q.segment) : [...w]) { if (last && (NOT_FIRST.test(t) || NOT_LAST.test(last.t) || (SEG && TAIL.test(t) && last.t.length < 9 && !/[、。！？]$/.test(last.t)))) last.t += t; else out.push(last = { t, sp: first ? ' ' : '' }); first = false; } } return out;
+}
+const glue = u => u.map((q, i) => (i ? q.sp : '') + q.t).join(''), long = s => [...s].reduce((a, c) => a + (CJK.test(c) ? 1.9 : 1), 0);
 /* splits a sentence into n lines of similar length */
 function balance(text, n) {
-  const w = wordsOf(text); n = Math.min(n, w.length); if (n < 2) return [w.join(' ')];
-  const best = {}, len = (i, j) => w.slice(i, j).join(' ').length, avg = len(0, w.length) / n;
-  const go = (i, k) => { const id = i + ',' + k; if (best[id]) return best[id]; if (k === 1) return best[id] = [(len(i, w.length) - avg) ** 2, [w.slice(i).join(' ')]]; let b = [1e9, []]; for (let j = i + 1; j <= w.length - k + 1; j++) { const r = go(j, k - 1), s = r[0] + (len(i, j) - avg) ** 2; if (s < b[0]) b = [s, [w.slice(i, j).join(' '), ...r[1]]]; } return best[id] = b; };
+  const w = units(text); n = Math.min(n, w.length); if (n < 2) return [glue(w)];
+  const best = {}, len = (i, j) => long(glue(w.slice(i, j))), avg = len(0, w.length) / n;
+  const go = (i, k) => { const id = i + ',' + k; if (best[id]) return best[id]; if (k === 1) return best[id] = [(len(i, w.length) - avg) ** 2, [glue(w.slice(i))]]; let b = [1e9, []]; for (let j = i + 1; j <= w.length - k + 1; j++) { const r = go(j, k - 1), s = r[0] + (len(i, j) - avg) ** 2; if (s < b[0]) b = [s, [glue(w.slice(i, j)), ...r[1]]]; } return best[id] = b; };
   return go(0, n)[1];
 }
 /* lines that grow from a short top to a long bottom */
 function pyramid(s) {
-  const w = wordsOf(s), t = w.join(' ').length, n = Math.max(2, Math.min(7, Math.round(Math.sqrt(t * .75)))), rows = []; let i = 0, sum = 0;
-  for (let r = 1; r <= n && i < w.length; r++) { const goal = t * (r * r + r) / (n * n + n), cur = [w[i++]]; sum += cur[0].length + 1; while (i < w.length && r < n && sum + w[i].length * .6 < goal) { sum += w[i].length + 1; cur.push(w[i++]); } if (r === n) while (i < w.length) cur.push(w[i++]); rows.push(cur.join(' ')); }
+  const u = units(s), w = u.map(q => q.t), wide = a => long(a), t = long(glue(u)), n = Math.max(2, Math.min(7, Math.round(Math.sqrt(t * .75)))), rows = []; let i = 0, sum = 0;
+  for (let r = 1; r <= n && i < w.length; r++) { const goal = t * (r * r + r) / (n * n + n), cur = [w[i++]]; const from = i - 1; sum += wide(cur[0]) + 1; while (i < w.length && r < n && sum + wide(w[i]) * .6 < goal) sum += wide(w[i++]) + 1; if (r === n) i = w.length; rows.push(glue(u.slice(from, i))); }
   return rows;
 }
 const tiny = new WeakMap();
@@ -135,7 +147,7 @@ class Page {
   color(c) { return c && c[0] === '#' ? c : this.colors[c] || this.colors.main; }
   text(l) {
     let s = l.text ?? this.st.words[l.field] ?? ''; s = s.replace(/\r/g, ''); if (l.take) { const i = s.indexOf('\n'); s = l.take === 'label' ? (i < 0 ? '' : s.slice(0, i)) : i < 0 ? s : s.slice(i + 1).replace(/\n/g, ' '); }
-    s = s.trim(); return l.case === 'upper' ? s.toUpperCase() : l.case === 'lower' ? s.toLowerCase() : s;
+    s = s.trim(); if (/barcode/.test(l.font)) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return l.case === 'upper' ? s.toUpperCase() : l.case === 'lower' ? s.toLowerCase() : s;
   }
   move(l) { const a = this.st.adjust?.[l.id] || {}; return { x: a.dx || 0, y: a.dy || 0, s: a.size || 1 }; }
   /* remembers what the finger can touch, and gives the final place */
@@ -174,11 +186,11 @@ class Page {
   }
   /* lines that follow the outline of the person or thing, like a magazine; side: the edge of the column that stays straight */
   wrapAround(l, s, x, w, y, size) {
-    const t = this.st.subject && cover(this.st.subject, this.st.ratio), f = this.frame, lh = (l.leading || 1.3) * size, right = (l.align ?? 0) > .5, words = s.split(/\s+/), out = [], gap = l.gap || 18; let i = 0;
+    const t = this.st.subject && cover(this.st.subject, this.st.ratio), f = this.frame, lh = (l.leading || 1.3) * size, right = (l.align ?? 0) > .5, words = units(s), out = [], gap = l.gap || 18; let i = 0;
     const room = n => { if (!t) return w; const a = Math.max(0, (y + n * lh - size * .2 - f[1]) / f[3] * t.h | 0), b = Math.min(t.h - 1, (y + n * lh + size - f[1]) / f[3] * t.h | 0); let m = w; for (let r = a; r <= b; r++) for (let u = 0; u < w; u += 4) { const X = right ? x + w - u : x + u, c = (X - f[0]) / f[2] * t.w | 0; if (c >= 0 && c < t.w && t.d[(r * t.w + c) * 4 + 3] > 110) { m = Math.min(m, u - gap); break; } } return m < w * .3 ? 0 : m; };
-    for (let n = 0; i < words.length && n < 60; n++) { const m = room(n); let cur = ''; while (i < words.length && line(cur ? cur + ' ' + words[i] : words[i], l.font, l.tracking).w * size <= m) cur = cur ? cur + ' ' + words[i++] : words[i++]; if (!cur && m >= w * .98) cur = words[i++]; out.push(cur); } return out;
+    for (let n = 0; i < words.length && n < 60; n++) { const m = room(n); let cur = ''; const add = () => (cur ? cur + words[i].sp : '') + words[i].t; while (i < words.length && line(add(), l.font, l.tracking).w * size <= m) { cur = add(); i++; } if (!cur && m >= w * .98) cur = words[i++].t; out.push(cur); } return out;
   }
-  wrap(s, f, w, ls) { const out = []; for (const para of s.split('\n')) { let cur = ''; for (const word of para.split(/\s+/)) { const t = cur ? cur + ' ' + word : word; if (cur && line(t, f, ls).w > w) { out.push(cur); cur = word; } else cur = t; } out.push(cur); } return out; }
+  wrap(s, f, w, ls) { const out = []; for (const para of s.split('\n')) { let cur = ''; for (const q of units(para)) { const t = cur ? cur + q.sp + q.t : q.t; if (cur && line(t, f, ls).w > w) { out.push(cur); cur = q.t; } else cur = t; } out.push(cur); } return out; }
   /* small print in a column */
   paragraphLayer(l) {
     const s = this.text(l), x = this.num(l.x), w = this.num(l.width), y = this.num(l.y); let size = this.num(l.size); if (!s) return { x, y, w, h: 0 };
@@ -193,7 +205,7 @@ class Page {
   mixedLayer(l) {
     const s = this.text(l).replace(/\s+/g, ' '), heb = HEB.test(s), P = l.parts, none = { x: this.num(l.x), y: this.num(l.y), w: 0, h: 0, base: this.num(l.y) }; if (!s) return none; let parts;
     if (l.split === 'at-space-or-share') { const sp = s.indexOf(' '), i = sp > 0 ? sp : Math.max(1, Math.round(s.length * l.at)); parts = [{ ...P[0], t: s.slice(0, sp > 0 ? i + 1 : i), gap: sp > 0 ? l.spaceGap : P[0].gap }, { ...P[1], t: s.slice(i).trim() }]; }
-    else if (heb || s.length < 3) parts = [{ ...P.at(-1), t: s }];
+    else if (heb || CJK.test(s) || s.length < 3) parts = [{ ...P.at(-1), t: s }];
     else if (l.split === 'one-letter') { let i = Math.floor(s.length * l.at); if (s[i] === ' ') i++; parts = [{ ...P[0], t: s.slice(0, i) }, { ...P[1], t: s[i] }, { ...P[2], t: s.slice(i + 1).trim() }]; }
     else parts = [{ ...P[0], t: s[0].toUpperCase() }, { ...P[1], t: s.slice(1) }];
     parts = parts.filter(p => p.t).map(p => (l.font ? { ...p, font: l.font } : p)); const logical = parts; if (heb) parts = [...parts].reverse();
@@ -223,7 +235,9 @@ class Page {
   /* each letter stands on a tall strip, and the strips share the width */
   columnsLayer(l) {
     const s = this.text(l).replace(/\s+/g, ''), x = this.num(l.x), y = this.num(l.y), w = this.num(l.width), h = this.num(l.height), b = { x, y, w, h }; if (!s) return { ...b, w: 0, h: 0 }; const g = letters(s, l.font).letters.filter(q => q.path.length), n = g.length; if (!n) return b; const gap = Math.min(l.gap, w / n * .2), cw = (w - gap * (n - 1)) / n, lh = Math.min(this.num(l.letter), cw * 2.1);
-    const glyphs = g.map((q, i) => { let L = 1e9, R = -1e9, T = 1e9, B = -1e9; for (const c of q.path) for (let j = 1; j < c.length; j += 2) { L = Math.min(L, c[j]); R = Math.max(R, c[j]); T = Math.min(T, c[j + 1]); B = Math.max(B, c[j + 1]); } const X = x + i * (cw + gap), k = Math.min(1, (R - L) / (B - T) * lh * 2.2 / cw), u = X + (cw - cw * k) / 2; return map(cubics(q.path), (a, c) => [u + (a - L) / (R - L) * cw * k, y + (c - T) / (B - T) * (lh + 1)]); });
+    /* all letters share one height, and an accent rises above the rest instead of squeezing its letter */
+    let T = 1e9, B = CJK.test(s) ? -1e9 : 0; for (const q of g) for (const c of q.path) for (let j = 1; j < c.length; j += 2) { T = Math.min(T, c[j + 1]); if (CJK.test(s)) B = Math.max(B, c[j + 1]); }
+    const glyphs = g.map((q, i) => { let L = 1e9, R = -1e9; for (const c of q.path) for (let j = 1; j < c.length; j += 2) { L = Math.min(L, c[j]); R = Math.max(R, c[j]); } const X = x + i * (cw + gap), k = Math.min(1, (R - L) / (B - T) * lh * 2.2 / cw), u = X + (cw - cw * k) / 2; return map(cubics(q.path), (a, c) => [u + (a - L) / (R - L) * cw * k, y + (c - T) / (B - T) * (lh + 1)]); });
     const o = this.move(l), cx = x + w / 2, cy = y + h / 2; this.glyphShape(l, glyphs, b); this.add({ kind: 'shape', ...this.base(l), name: l.name + ', strips', fill: this.color(l.color), ...(l.punch ? { punch: true, tint: l.tint || 0 } : {}), parts: glyphs.map((_, i) => map(rectangle(x + i * (cw + gap), y + lh, cw, h - lh), (a, c) => [cx + (a - cx) * o.s + o.x, cy + (c - cy) * o.s + o.y])) }); return b;
   }
   /* every letter turned and sized by itself, like cut paper */
@@ -240,7 +254,7 @@ class Page {
   mosaicLayer(l) { const c = l.cell, f = this.full, r = seeded(l.seed || 4), q = this.subject(), cells = [], cx = q.x + q.w / 2, cy = q.y + Math.min(q.h * .3, q.w * .45), R = Math.max(150, q.w * .48); for (let y = 0; y * c < f[3]; y++) for (let x = 0; x * c < f[2]; x++) { const d = Math.hypot(f[0] + x * c + c / 2 - cx, (f[1] + y * c + c / 2 - cy) * .8) / R; if (r() < l.amount * Math.max(0, 1.25 - d) ** 1.2) cells.push([x, y]); } this.add({ kind: 'mosaic', ...this.base(l), cell: c, cells }); }
   /* a sentence with its words thrown around the photo */
   scatterLayer(l) {
-    const w = wordsOf(this.text(l)).slice(0, l.maxWords); if (!w.length) return { x: 0, y: 0, w: 0, h: 0 }; const rows = [], per = w.length > 6 ? 2 : 1; for (let i = 0; i < w.length; i += per) rows.push(w.slice(i, i + per)); const heb = HEB.test(w.join('')), y0 = this.num(l.top), y1 = this.num(l.bottom), step = rows.length > 1 ? (y1 - y0) / (rows.length - 1) : 0, size = Math.min(l.maxSize, Math.max(Math.min(l.minSize, this.H * .1), (step || l.maxSize) * .98)), A = [.02, .5, .14, .62, 0, .36, .1], B = [.62, .9, .72, .97, .58, .84, .7];
+    const w = units(this.text(l)).map(q => q.t).slice(0, l.maxWords); if (!w.length) return { x: 0, y: 0, w: 0, h: 0 }; const rows = [], per = w.length > 6 ? 2 : 1; for (let i = 0; i < w.length; i += per) rows.push(w.slice(i, i + per)); const heb = HEB.test(w.join('')), y0 = this.num(l.top), y1 = this.num(l.bottom), step = rows.length > 1 ? (y1 - y0) / (rows.length - 1) : 0, size = Math.min(l.maxSize, Math.max(Math.min(l.minSize, this.H * .1), (step || l.maxSize) * .98)), A = [.02, .5, .14, .62, 0, .36, .1], B = [.62, .9, .72, .97, .58, .84, .7];
     const one = (t, x, y, rotation, z, max, dry) => this.textLayer({ ...l, size: z, maxWidth: max, lines: 1, x, y, anchorX: 0, anchorY: 'baseline', rotation, dry }, t);
     rows.forEach((r, i) => { if (heb) r = [...r].reverse(); const y = rows.length > 1 ? y0 + step * i : this.H * .5, rot = [-4, 3, -2, 5, -5, 2][i % 6];
       if (r.length === 2) { const a = one(r[0], 0, y, 0, size, 400, true), b = one(r[1], 0, y, 0, size, 400, true), xa = 62 + A[i % 7] * Math.max(0, 876 - a.w - b.w - 70), xb = Math.min(938 - b.w, Math.max(xa + a.w + 70, 420 + B[i % 7] * 520 - b.w)); one(r[0], xa, y, rot, size, 400); one(r[1], xb, y + size * .14, -rot * .6, size, 400); }
@@ -427,6 +441,6 @@ function harmonies(design, st, from) {
   });
 }
 function render(cv, design, st) { const p = layout(design, st); paint(cv, p); return p; }
-const fontInfo = id => { const f = FONT[id]; return { font: f.postScript, hebrew: FONT[f.he].postScript }; };
-root.PW = { init, onPaper, bestLift, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, mainColors, leading, harmonies, hueAt, angleOf, lch, hexOf, maxChroma, stops, canvas, fonts: () => Object.values(FONT) };
+const fontInfo = id => { const f = FONT[id]; return { font: f.postScript, hebrew: FONT[f.he].postScript, japanese: (FONT[f.japanese] || f).postScript }; };
+root.PW = { init, more, onPaper, bestLift, bestPalette, contrast, layout, render, paint, fontInfo, light, photoColors, mainColors, leading, harmonies, hueAt, angleOf, lch, hexOf, maxChroma, stops, canvas, fonts: () => Object.values(FONT) };
 })(window);

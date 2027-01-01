@@ -2,7 +2,7 @@
   "id": "groovy",
   "name": "Seventies wobble",
   "fields": [
-    {"id":"big","label":"Two or three words","sample":"pura\nvida\nalways"}
+    {"id":"big","label":"Two or three words","sample":"slow\ndown\nalways"}
   ],
   "palettes": [
     {"main":"#ffe03a"},

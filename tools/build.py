@@ -7,6 +7,7 @@ for f in ('expr.js', 'engine.js'): shutil.copy(f'{R}/core/{f}', f'{out}/panel/{f
 data = dict(designs=[J('designs/' + f) for f in sorted(os.listdir(R + '/designs'))], fonts=J('fonts/fonts.json'), files=J('fonts/panel.json'), outlines=J('fonts/outlines.json')); fonts = [R + '/fonts/files']
 if own: data['fonts'] += J('private/built/fonts.json'); data['files'].update(J('private/built/panel.json')); data['outlines'].update(J('private/built/outlines.json')); fonts.append(R + '/private/built/files')
 data['fonts'].sort(key=lambda f: f['name']); open(out + '/panel/data.js', 'w', encoding='utf-8').write('window.PW_DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')
+J1 = dict(files=J('fonts/panel-ja.json'), outlines=J('fonts/outlines-ja.json')); open(out + '/panel/data-ja.js', 'w', encoding='utf-8').write('window.PW_JA=' + json.dumps(J1, ensure_ascii=False, separators=(',', ':')) + ';\n')
 def pack(name, src, base=''):
     with zipfile.ZipFile(f'{R}/dist/{name}', 'w', zipfile.ZIP_DEFLATED) as z:
         for s in src:

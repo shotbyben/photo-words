@@ -2,7 +2,7 @@
   "id": "doodle",
   "name": "Drawn on the frame",
   "fields": [
-    {"id":"big","label":"Handwriting","sample":"Venao!"},
+    {"id":"big","label":"Handwriting","sample":"Hello!"},
     {"id":"two","label":"By the sun","sample":"hot"},
     {"id":"line","label":"Small line","sample":"Panama, barefoot"}
   ],

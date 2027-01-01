@@ -4,8 +4,8 @@
   "fixed": true,
   "fields": [
     {"id":"line","label":"Two short lines","sample":"what are we drinking today?\nwhatever is cold"},
-    {"id":"big","label":"Name","sample":"Barraca"},
-    {"id":"two","label":"In the oval","sample":"GELADA"}
+    {"id":"big","label":"Name","sample":"Beach bar"},
+    {"id":"two","label":"In the oval","sample":"COLD"}
   ],
   "palettes": [
     {"main":"#ffffff"},

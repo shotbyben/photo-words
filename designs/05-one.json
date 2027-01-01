@@ -2,7 +2,7 @@
   "id": "one",
   "name": "One small word",
   "fields": [
-    {"id":"big","label":"The word","sample":"Buongiorno."}
+    {"id":"big","label":"The word","sample":"Good morning."}
   ],
   "palettes": [
     {"main":"#f6eedd"},

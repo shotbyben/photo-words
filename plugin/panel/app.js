@@ -7,7 +7,7 @@ const SHARED = ['big', 'two', 'line'], AREA = { '': 'Whole photo', '1.25': '4:5'
 const FIRST = { id: '', shared: {}, own: {}, adjust: {}, palette: {}, colors: {}, rule: {}, effects: false, shadows: false, readable: true, behind: false, area: '' };
 /* what stands in front, found by Photoshop: the person or thing, and everything except the sky. false: looked, but found nothing */
 let S = structuredClone(FIRST), cuts = {}, finding = false, photo = null, size = null, page = null, sel = null, have = null, placed = false, docId = null;
-const design = id => D.find(d => d.id === id), best = new Map();
+const HEB = /[\u0590-\u05FF]/, CJK = /[\u3000-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF01-\uFFEF]/, design = id => D.find(d => d.id === id), best = new Map();
 let sayT; const say = (t, ms = 5000) => { $('say').textContent = t; $('say').hidden = !t; clearTimeout(sayT); if (t && ms) sayT = setTimeout(() => ($('say').hidden = true), ms); };
 let keepT; const keep = () => { clearTimeout(keepT); keepT = setTimeout(() => tell({ type: 'keep', state: S }), 600); };
 
@@ -37,7 +37,7 @@ function paint() {
 }
 let last = null; function mark() { let b = sel && page?.boxes[sel]; if (b && b.w) last = { id: sel, b }; else if (typing && last?.id === sel) b = { ...last.b, w: 0, x: last.b.x + last.b.w / 2 }; cursor(b); const i = $('sel'); i.classList.toggle('all', !!typing && T.selectionStart !== T.selectionEnd); i.hidden = !b; if (!b) return; const k = $('pic').clientWidth / page.full[2]; i.style.cssText = `left:${(b.x - page.full[0]) * k - 3}px;top:${(b.y - page.full[1]) * k - 3}px;width:${b.w * k + 6}px;height:${b.h * k + 6}px`; }
 const T = $('type'); let typing = null;
-const used = () => { const s = new Set(); for (const e of page.out) if (e.kind === 'text') for (const [t, f] of e.parts ? e.parts.map(p => [p.text, p.font]) : [[e.lines.join(' '), e.font]]) { const n = PW.fontInfo(f); if (/[\u0590-\u05FF]/.test(t)) s.add(n.hebrew); if (/[^\u0590-\u05FF\s]/.test(t)) s.add(n.font); } return [...s]; };
+const used = () => { const s = new Set(); for (const e of page.out) if (e.kind === 'text') for (const [t, f] of e.parts ? e.parts.map(p => [p.text, p.font]) : [[e.lines.join(' '), e.font]]) { const n = PW.fontInfo(f); if (HEB.test(t)) s.add(n.hebrew); if (CJK.test(t)) s.add(n.japanese); if (/[^\s\u0590-\u05FF\u3000-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF01-\uFFEF]/.test(t)) s.add(n.font); } return [...s]; };
 function missing() { const m = have ? used().filter(f => !have.has(f)) : []; $('fonts').hidden = !m.length; if (m.length) $('fonts').textContent = `${m.length === 1 ? 'One font of this design is' : m.length + ' fonts of this design are'} not installed on this computer: ${m.join(', ')}. Install the Photo Words fonts, then restart Photoshop.`; return m; }
 
 /* ---------- gallery ---------- */
@@ -74,10 +74,11 @@ const round = (v, n = 2) => +(+v).toFixed(n);
 const isWords = l => ['text', 'paragraph', 'mixed', 'warp', 'path', 'scatter', 'ticker', 'columns', 'jumble'].includes(l.type), straight = l => ['text', 'paragraph', 'mixed'].includes(l.type);
 const button = (t, fn, p = {}) => el('button', { textContent: t, onclick: fn, ...p }), section = (t, ...k) => el('section', {}, el('h2', { textContent: t }), ...k);
 const swatch = (list, on, label, fn) => { const b = el('button', { ariaLabel: label, title: label, onclick: fn }, ...[...new Set(list)].map(c => { const s = el('i'); s.style.background = c; return s; })); b.setAttribute('aria-pressed', on); return b; };
+const scriptOf = t => HEB.test(t) ? 'he' : CJK.test(t) ? 'ja' : 'en';
 /* the word itself, shown in every font */
 function fontRow(l, A) {
-  const now = A.font ?? (l.type === 'mixed' ? '' : l.font), t = (raw(l).trim().split(/\s+/)[0] || field(l).label).slice(0, 9), heb = /[\u0590-\u05FF]/.test(t), box = el('div', { className: 'fonts' }), add = (id, name, face) => { const b = el('button', { title: name, onclick: () => { adjust(l.id, 'font', id === l.font ? null : id || null); [...box.children].forEach(c => c.setAttribute('aria-pressed', c === b)); } }, el('b', { textContent: t }), el('small', { textContent: name })); if (face) b.firstChild.style.fontFamily = face; b.setAttribute('aria-pressed', id === now); box.append(b); };
-  if (l.type === 'mixed') add('', 'As designed'); const own = PW.fonts().filter(f => f.id === l.font), rest = PW.fonts().filter(f => f.id !== l.font); for (const f of [...own, ...rest]) add(f.id, f.name, `"pw-${heb ? f.he : f.id}"`); setTimeout(() => { const on = box.querySelector('[aria-pressed=true]'); if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - 8; }); return box;
+  const now = A.font ?? (l.type === 'mixed' ? '' : l.font), t = (raw(l).trim().split(/\s+/)[0] || field(l).label).slice(0, 9), heb = HEB.test(t), ja = CJK.test(t), box = el('div', { className: 'fonts' }); box.dataset.script = scriptOf(t); const add = (id, name, face) => { const b = el('button', { title: name, onclick: () => { adjust(l.id, 'font', id === l.font ? null : id || null); [...box.children].forEach(c => c.setAttribute('aria-pressed', c === b)); } }, el('b', { textContent: t }), el('small', { textContent: name })); if (face) b.firstChild.style.fontFamily = face; b.setAttribute('aria-pressed', id === now); box.append(b); };
+  if (l.type === 'mixed') add('', 'As designed'); const own = PW.fonts().filter(f => f.id === l.font), face = f => (heb ? f.he : ja ? f.japanese : f.id), met = new Set(), rest = PW.fonts().filter(f => f.id !== l.font && (ja || !f.hasJapanese)).sort((a, b) => (face(b) === b.id) - (face(a) === a.id)); /* in Hebrew and Japanese several fonts share the same letters: show each kind once */ for (const f of [...own, ...rest]) { if (met.has(face(f)) && f.id !== now) continue; met.add(face(f)); add(f.id, f.name, `"pw-${face(f)}"`); } setTimeout(() => { const on = box.querySelector('[aria-pressed=true]'); if (on) box.scrollLeft = on.offsetLeft - box.offsetLeft - 8; }); return box;
 }
 /* everything about the part that is selected */
 function partPanel(d, l) {
@@ -132,8 +133,8 @@ function cursor(b) {
   const c = $('cur'); if (!typing || !b || T.selectionStart !== T.selectionEnd) { c.hidden = true; return; } const t = T.value.slice(0, T.selectionStart), n = letters(t), start = !t || /\s$/.test(t), s = PW.stops(page, typing).filter(q => q.n === n), q = s.find(q => !!q.end !== start) || s[0] || { x: b.x + b.w / 2, y: b.y + b.h / 2, h: b.h, angle: 0 }, tail = start && t && q.end ? q.h * .28 * (/[\u0590-\u05FF]/.test(t) ? -1 : 1) : 0, k = $('pic').clientWidth / page.full[2];
   c.hidden = false; c.style.cssText = `left:${(q.x + tail - page.full[0]) * k - 1}px;top:${(q.y - q.h / 2 - page.full[1]) * k}px;height:${Math.max(9, q.h * k)}px;transform:rotate(${q.angle}deg)`; c.style.animation = 'none'; c.offsetWidth; c.style.animation = '';
 }
-T.oninput = () => { if (!typing) return; write(layer(typing), T.value); const t = T.value.trim().split(/\s+/)[0]; if (t) for (const b of document.querySelectorAll('.fonts b')) b.textContent = t.slice(0, 9); };
-T.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); pickPart(null); } e.stopPropagation(); }; document.addEventListener('selectionchange', () => typing && mark()); T.onselect = T.onkeyup = () => typing && mark();
+T.oninput = () => { if (!typing) return; write(layer(typing), T.value); const t = T.value.trim().split(/\s+/)[0]; const row = document.querySelector('.fonts'); if (!t || !row) return; if (row.dataset.script !== scriptOf(t.slice(0, 9))) row.replaceWith(fontRow(layer(typing), S.adjust[S.id]?.[typing] || {})); /* another language has other fonts */ else for (const b of row.querySelectorAll('b')) b.textContent = t.slice(0, 9); };
+T.onkeydown = e => { if (e.isComposing) return e.stopPropagation(); /* Japanese letters are still being chosen */ if (e.key === 'Escape') { e.preventDefault(); pickPart(null); } e.stopPropagation(); }; document.addEventListener('selectionchange', () => typing && mark()); T.onselect = T.onkeyup = () => typing && mark();
 T.onblur = () => { if (typing) { typing = null; T.hidden = true; mark(); } };
 
 /* ---------- tapping and dragging ---------- */
@@ -172,6 +173,6 @@ $('say').onclick = () => say('');
 window.addEventListener('message', e => { const m = e.data; if (m && ON[m.type]) ON[m.type](m); });
 new ResizeObserver(() => S.id && draw()).observe($('stage'));
 $('grid').append(...D.map(d => { const b = el('button', { onclick: () => open(d.id) }, el('canvas', { width: 4, height: 5 }), d.name); b.dataset.id = d.id; return b; }));
-PW.init(window.PW_DATA.fonts, window.PW_DATA.files, window.PW_DATA.outlines).then(() => { $('wait').hidden = true; home(); tell({ type: 'ready' }); }).catch(e => { $('wait').textContent = 'The panel could not start: ' + e.message; });
+PW.init(window.PW_DATA.fonts, window.PW_DATA.files, window.PW_DATA.outlines).then(() => { $('wait').hidden = true; home(); tell({ type: 'ready' }); const j = el('script', { src: 'data-ja.js' }); j.onload = () => PW.more(window.PW_JA.files, window.PW_JA.outlines).then(() => { window.PW_JA = null; window.PW_READY = true; best.clear(); if (S.id) draw(); else thumbs(); }).catch(console.error); document.head.append(j); }).catch(e => { $('wait').textContent = 'The panel could not start: ' + e.message; });
 window.PW_PANEL = { payload, settings, palettes, matched, type, pick: pickPart, get page() { return page; }, get typing() { return typing; }, get state() { return S; }, get doc() { return docId; }, on: ON, open };
 }

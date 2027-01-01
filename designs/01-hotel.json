@@ -3,7 +3,7 @@
   "name": "Quiet hotel",
   "fixed": true,
   "fields": [
-    {"id":"big","label":"Name","sample":"Acqua Alta"},
+    {"id":"big","label":"Name","sample":"High Water"},
     {"id":"line","label":"Line under it","sample":"slow mornings on the water"},
     {"id":"a","label":"Left","sample":"coffee for"},
     {"id":"b","label":"Right","sample":"two, please"},

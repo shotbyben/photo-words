@@ -2,8 +2,8 @@
   "id": "split",
   "name": "Two giant words",
   "fields": [
-    {"id":"big","label":"Top word","sample":"JOGA"},
-    {"id":"two","label":"Bottom word","sample":"BOLA"},
+    {"id":"big","label":"Top word","sample":"PLAY"},
+    {"id":"two","label":"Bottom word","sample":"BALL"},
     {"id":"line","label":"Running strip","sample":"sun on the net"}
   ],
   "palettes": [

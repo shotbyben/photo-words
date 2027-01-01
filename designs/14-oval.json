@@ -2,7 +2,7 @@
   "id": "oval",
   "name": "Surfboard badge",
   "fields": [
-    {"id":"big","label":"Name","sample":"GIGANTE"},
+    {"id":"big","label":"Name","sample":"BIG MANGO"},
     {"id":"line","label":"Under the badge","sample":"left at the fig tree, then follow the noise"}
   ],
   "palettes": [

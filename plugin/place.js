@@ -3,7 +3,7 @@ const { app, core, action, imaging, constants } = require('photoshop');
 const { storage } = require('uxp');
 const run = (...d) => action.batchPlay(d, {}).then(r => { const bad = r.find(q => q && q._obj === 'error'); if (bad) throw Error(bad.message); return r; });
 const px = v => ({ _unit: 'pixelsUnit', _value: v }), pc = v => ({ _unit: 'percentUnit', _value: v }), en = (t, v) => ({ _enum: t, _value: v });
-const HERE = { _ref: 'layer', _enum: 'ordinal', _value: 'targetEnum' }, KEY = 'photoWords', HEB = /[\u0590-\u05FF]/;
+const HERE = { _ref: 'layer', _enum: 'ordinal', _value: 'targetEnum' }, KEY = 'photoWords', HEB = /[\u0590-\u05FF]/, CJK = /[\u3000-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF01-\uFFEF]/;
 
 /* sRGB to Lab, so the color is right in every document profile */
 function lab(hex) {
@@ -65,9 +65,9 @@ async function clear(doc) {
 /* ---------- one element at a time ---------- */
 const box = l => { const b = l.boundsNoEffects; return { x: b.left, y: b.top, w: b.right - b.left, h: b.bottom - b.top }; };
 const active = () => app.activeDocument.activeLayers[0];
-function runs(text, fonts, style, at = 0) { // Hebrew and Latin letters each get their own font
-  const out = []; let from = 0, heb = null; const flush = to => { if (to > from) out.push({ _obj: 'textStyleRange', from: at + from, to: at + to, textStyle: { _obj: 'textStyle', fontPostScriptName: heb ? fonts.hebrew : fonts.font, ...style } }); from = to; };
-  for (let i = 0; i < text.length; i++) { if (/[\s\d.,:;!?'"()\-]/.test(text[i]) && heb !== null) continue; const h = HEB.test(text[i]); if (heb !== null && h !== heb) flush(i); heb = h; } flush(text.length); return out;
+function runs(text, fonts, style, at = 0) { // Latin, Hebrew and Japanese letters each get their own font
+  const out = []; let from = 0, now = null; const flush = to => { if (to > from) out.push({ _obj: 'textStyleRange', from: at + from, to: at + to, textStyle: { _obj: 'textStyle', fontPostScriptName: now === 'hebrew' ? fonts.hebrew : now === 'japanese' ? fonts.japanese : fonts.font, ...style, ...(now === 'japanese' ? { autoKern: en('autoKern', 'manual') } : {}) } }); from = to; };
+  for (let i = 0; i < text.length; i++) { if (/[\s\d.,:;!?'"()\-]/.test(text[i]) && now !== null) continue; const h = HEB.test(text[i]) ? 'hebrew' : CJK.test(text[i]) ? 'japanese' : 'latin'; if (now !== null && h !== now) flush(i); now = h; } flush(text.length); return out;
 }
 async function textLayer(e, k) {
   const size = e.size * k, S = (z, track, more = {}) => ({ size: px(z), autoLeading: false, leading: px(e.leading * e.size * e.stretch * k), tracking: Math.round(track * 1000), verticalScale: 100 * e.stretch, horizontalScale: 100, autoKern: en('autoKern', 'metricsKern'), color: lab(e.color), ...more });
